@@ -2,7 +2,7 @@
   "name": "otec-victor",
   "version": "1.0.0",
   "private": true,
-  "packageManager": "pnpm@11.1.2",
+  "packageManager": "pnpm@12.26.0",
   "engines": {
     "node": ">=22.0.0"
   },
@@ -19,12 +19,12 @@
     "preinstall": "node scripts/require-pnpm.mjs"
   },
   "dependencies": {
-    "next": "16.3.3",
-    "react": "19.2.8",
-    "react-dom": "19.2.8",
-    "pg": "^8.23.1",
     "@vercel/functions": "^3.11.0",
     "lucide-react": "^1.37.0",
+    "next": "16.3.3",
+    "pg": "^8.23.1",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
     "server-only": "^0.0.1",
     "zod": "^4.5.4"
   },
@@ -33,7 +33,7 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "typescript": "^5",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.15",
+    "typescript": "^5"
   }
 }
