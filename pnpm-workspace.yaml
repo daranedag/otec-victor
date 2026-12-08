@@ -1,0 +1,5 @@
+# Application packages with native build scripts required for installation.
+allowBuilds:
+  esbuild: true
+  sharp: true
+  unrs-resolver: true
