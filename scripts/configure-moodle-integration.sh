@@ -161,9 +161,23 @@ try {
     ]);
     foreach ($functions as $function) $ws->add_external_function_to_service($function, $serviceid);
     $validuntil = time() + 365 * DAYSECS;
+    // Algunas versiones de Moodle 5.3 comparan la vigencia del usuario con
+    // el operador invertido. Detectar el código instalado y mantener la
+    // fecha de expiración en el token (la cuenta no puede crear sus tokens).
+    $authorizationUntil = $validuntil;
+    $method = new ReflectionMethod('webservice_base_server', 'load_function_info');
+    $source = file($method->getFileName());
+    if ($source !== false) {
+        $functionSource = implode('', array_slice($source, $method->getStartLine() - 1, $method->getEndLine() - $method->getStartLine() + 1));
+        if (preg_match('/\bsu\.validuntil\s*<\s*:now\b/', $functionSource)) {
+            if (has_capability('moodle/webservice:createtoken', $context, $userid)) throw new RuntimeException('La cuenta técnica puede generar tokens.');
+            $authorizationUntil = null;
+            vyrcap_message('Compatibilidad con la comprobación de vigencia de Moodle: el vencimiento se aplica al token.');
+        }
+    }
     $ws->add_ws_authorised_user((object)[
         'externalserviceid' => $serviceid, 'userid' => $userid,
-        'iprestriction' => '', 'validuntil' => $validuntil,
+        'iprestriction' => '', 'validuntil' => $authorizationUntil,
     ]);
     $service = $ws->get_external_service_by_id($serviceid, MUST_EXIST);
     // Vercel no garantiza una única IP saliente. La cuenta, el servicio y las funciones son exclusivos.

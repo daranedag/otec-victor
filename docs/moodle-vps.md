@@ -108,6 +108,12 @@ No se asigna rol administrador, no se habilitan funciones de edición de cursos/
 
 Si `--apply` crea el servicio pero advierte que no pudo verificarlo por HTTPS, **no volver a ejecutar `--apply`**. Copiar `scripts/verify-moodle-integration.sh` a la VPS y ejecutar `bash /root/verify-moodle-integration.sh`. El diagnóstico reutiliza el token existente, muestra códigos HTTP/cURL/Moodle y verifica las funciones de lectura sin enviar el token ni datos personales a la terminal. Si falla el acceso público, compara HTTPS local con el mismo dominio y validación del certificado; no desactiva TLS ni modifica Moodle.
 
+Si la respuesta de ambas pruebas es HTTP 200 con JSON `accessexception` / `webservice_access_exception`, el transporte HTTPS funciona y Moodle está rechazando la autorización. Copiar `scripts/diagnose-moodle-access.sh` y ejecutarlo como root para verificar las condiciones efectivas del servicio, usuario, rol y token, y obtener una clasificación del rechazo interno. No activar la depuración pública, no conceder permisos administrativos al usuario técnico y no regenerar el token sin identificar primero la causa. La emulación de autorización puede actualizar el último acceso del token, pero no ejecuta operaciones del servicio ni cambia permisos.
+
+Si el diagnóstico confirma autenticación correcta y falla únicamente `load_function_info()`, algunas versiones de Moodle 5.3 contienen una comparación invertida de `external_services_users.validuntil` (rechazan una autorización con fecha futura). El script `scripts/fix-moodle-service-expiry.sh` comprueba directamente que el código instalado presenta este defecto. Solo si el token existente está vigente, el usuario no puede generar sus propios tokens y ambas fechas de vencimiento son idénticas, permite retirar la fecha duplicada de la autorización del usuario (`NULL`), manteniendo intacta la caducidad del token y el resto de las restricciones. No modifica el código de Moodle. Ejecutar con `--apply`, confirmar `CORREGIR` y revisar la nueva prueba REST. Cuando una versión de Moodle corrija la comparación, se puede volver a establecer una fecha independiente en la autorización del usuario.
+
+**Verificación de la VPS (10/12/2026):** conexión REST por HTTPS público correcta, nueve funciones autorizadas, consulta de cursos y búsqueda de la cuenta técnica correctas. El token original sigue vigente hasta el 10/12/2027. No había cursos accesibles fuera de la portada al realizar la prueba.
+
 ### 3. Configurar Vercel Production
 
 En el proyecto `otec-victor`, Settings → Environment Variables:

@@ -22,17 +22,18 @@ La primera cuenta administrativa se creó en producción y el usuario confirmó 
 - [x] Moodle disponible en https://aula.vyrcap.cl (confirmado por el usuario).
 - [x] Actualizar la URL pública y configurar MOODLE_BASE_URL en Vercel Production.
 - [x] Comprobar Moodle: dominio, rol Estudiante (5) y las 9 funciones REST disponibles; configurar MOODLE_ROLE_ID en Vercel.
-- [ ] Ejecutar el script de configuración REST de la VPS (`docs/moodle-vps.md`).
-- [ ] Habilitar los Web Services REST.
-- [ ] Generar el token de integración.
-- [ ] Configurar el token y el secreto de los jobs en Vercel Production, y redesplegar.
+- [x] Ejecutar el script de configuración REST de la VPS (`docs/moodle-vps.md`).
+- [x] Habilitar los Web Services REST y verificar por HTTPS las 9 funciones autorizadas.
+- [x] Generar el token de integración, vigente hasta el 10 de diciembre de 2027; verificar conexión y consultas de cursos/usuario técnico.
+- [x] Configurar el token y el secreto de los jobs como variables sensibles en Vercel Production y redesplegar.
+- [ ] Verificar la conexión a Moodle desde el panel de Next.js en producción.
 - [ ] Disponer de un curso de prueba con material PDF o PPT.
 - [ ] Obtener los IDs de los cursos reales.
 - [ ] Validar la creación automática de alumnos y matrículas.
 - [ ] Validar la sincronización de progreso, calificaciones y finalización de cursos.
 - [ ] Comprobar la expiración y revocación de accesos.
 - [ ] Configurar SMTP en Moodle y activar el timer de sincronización desde la VPS.
-El adaptador de integración ya está implementado, pero falta probarlo con la instancia real.
+El servicio REST está operativo y las credenciales están configuradas en Vercel Production. Falta verificar la conexión desde Next.js, crear el primer curso real y probar la matrícula y el progreso de un alumno.
 2.3. Integración con Mercado Pago
 - [ ] Obtener acceso a la cuenta del cliente.
 - [ ] Configurar credenciales de prueba.
