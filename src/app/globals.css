@@ -1388,6 +1388,13 @@ button:disabled {opacity:.55;cursor:not-allowed;}
 .admin-settings-group legend {font-weight:600;padding:0 5px;color:var(--ink);}
 .admin-field-note {margin:0;color:var(--muted);font-size:.85rem;line-height:1.5;}
 .admin-readable-value {white-space:pre-wrap;overflow-wrap:anywhere;}
+.admin-moodle-status {margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--paper);overflow-wrap:anywhere;}
+.admin-moodle-status h3,.admin-moodle-status h4 {margin:0;}
+.admin-moodle-status p {font-size:.9rem;line-height:1.5;}
+.admin-moodle-details {display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));}
+.admin-moodle-details dt {font-weight:600;}
+.admin-moodle-details dd {margin:4px 0 0;}
+.admin-moodle-status a {text-decoration:underline;}
 @media(max-width:800px){.admin-layout{grid-template-columns:1fr}.admin-nav{display:flex;overflow-x:auto;white-space:nowrap}.admin-content{padding:14px}.admin-header h1{font-size:1.2rem}}
 
 .purchase-form {display:grid;gap:14px;width:100%;}

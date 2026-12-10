@@ -53,7 +53,7 @@ const common: Record<string, FieldInfo> = {
   delivery_mode: info('Modalidad del curso','Indica si las clases son en vivo, a ritmo propio o una combinación de ambas.'),
   access_days: info('Días de acceso','Cantidad de días de acceso al aula tras la matrícula. Déjalo vacío si no se fija un plazo.'),
   thumbnail_url: info('Enlace de la imagen','Dirección web de la imagen que se mostrará en el catálogo. Es opcional.'),
-  moodle_course_url: info('Enlace al curso en Moodle','Dirección completa del curso en el aula virtual. Permite acceder al curso y asociar su identificador de Moodle.'),
+  moodle_course_url: info('Enlace al curso en Moodle','Copia el enlace real del curso desde Integraciones → Moodle → Verificar conexión. Debe incluir su identificador de curso para habilitar la matrícula automática.'),
   status: info('Estado','Situación actual del registro o su disponibilidad.'),
   display_order: info('Orden de aparición','Determina la posición en las listas públicas. Los números menores aparecen primero cuando se utiliza este orden.'),
   metadata: info('Datos adicionales (avanzado)','Información técnica adicional en formato JSON. Si no necesitas configurarla, conserva el valor existente.'),

@@ -371,7 +371,7 @@ function App({ initialData }: { initialData: HomepageData }) {
 
   const moodleUrl = useMemo(() => {
     if (!content) return '';
-    const base = selectedCourse?.moodleCourseUrl ?? content.moodleUrl;
+    const base = selectedCourse?.moodleCourseUrl || content.moodleUrl;
     return base;
   }, [selectedCourse, content]);
 

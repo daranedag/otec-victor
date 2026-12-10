@@ -22,11 +22,11 @@ La respuesta del cliente se incorporó al diseño y al código del proyecto unif
 - Mercado Pago Checkout Pro es la implementación inicial; PayPal queda registrado como proveedor inactivo para una futura integración internacional. Webpay/transferencia conservan sus registros.
 - Los códigos de descuento que lleven el total a cero requieren coordinación de la OTEC; no se crean preferencias MP de monto cero.
 
-## Moodle / Milaulas
+## Moodle en VPS propia
 
 El adaptador REST implementa búsqueda/alta de usuario, matrícula manual, revocación de matrícula activa por reembolso y fechas de expiración cuando corresponda. Consulta avance, finalización y calificación de curso con las funciones Web Services disponibles; los datos que Moodle no devuelva se muestran sin completar, nunca inventados. Los recordatorios de actividades se generan solo cuando se obtienen actividades pendientes desde Moodle.
 
-**Pendiente de acceso real:** URL de Milaulas, token/cuenta técnica, permisos y los tres IDs reales (incluido curso de prueba). Confirmar si la instancia gratuita admite los servicios web necesarios. El sitio mantiene enlace/iframe configurable y Moodle sigue gestionando la autenticación del aula; SSO no forma parte de la entrega inicial.
+**Pendiente de conexión REST real:** la instancia propia `https://aula.vyrcap.cl` está disponible según confirmación del cliente. Falta ejecutar el script de configuración del servicio técnico, vincular el token y los IDs reales de cursos (incluido el curso de prueba), y validar permisos y SMTP. El sitio abre el aula en una pestaña independiente y Moodle sigue gestionando su autenticación; SSO no forma parte de la entrega inicial.
 
 Funciones que hay que comprobar en el servidor de prueba:
 - core_user_get_users_by_field
@@ -83,7 +83,7 @@ Incluye dashboard con cursos, estudiantes, matrículas, leads e ingresos aprobad
 | Pendiente | Definición necesaria |
 |---|---|
 | Administración | Primer correo administrativo y contraseña privada |
-| Moodle | URL de Milaulas, cuenta/token técnico, curso de prueba e IDs de los tres cursos, permisos REST |
+| Moodle | Cuenta y token técnico, curso de prueba e IDs reales, permisos REST y SMTP de `aula.vyrcap.cl` |
 | Pagos | Cuenta de Mercado Pago, token y secreto de webhook de pruebas; decidir credenciales separadas de producción |
 | Textos legales | Seis textos aprobados por VYRCAP, versionados |
 | Correo | Dominio y correo corporativo, proveedor de envío, aprobación de las doce plantillas |
@@ -98,7 +98,7 @@ Incluye dashboard con cursos, estudiantes, matrículas, leads e ingresos aprobad
 - Registrar alumno con RUT válido, rechazar documentos duplicados, verificar correo y recuperar contraseña.
 - Crear curso sincrónico y asincrónico, reservar grupo, cupón limitado y probar cálculo de promociones; comprobar cupos con operaciones concurrentes.
 - Pagar en sandbox; validar firma y transacción del webhook, reintento idempotente, reembolso y una sola matrícula. No confiar en URL de retorno para acreditar compra.
-- Canjear cupo grupal con otro alumno, revisar factura, verificar acceso/vencimiento y avance en Milaulas.
+- Canjear cupo grupal con otro alumno, revisar factura, verificar acceso/vencimiento y avance en Moodle propio.
 - Completar curso, emitir certificado y comprobar código público y revocación.
 - Enviar notificaciones a buzones de prueba exclusivamente, verificar reintentos y deduplicación.
 - Antes del lanzamiento, sustituir testimonios, precios, fechas y enlaces de ejemplo por contenido real.

@@ -18,7 +18,7 @@ export const placeholderContent: SiteContent = {
   contactEmail: 'otecvyrcap@gmail.com',
   contactPhone: '+56 9 6131 3352 | +56 9 3576 5576',
   contactAddress: '',
-  moodleUrl: 'https://moodle.example.com',
+  moodleUrl: '',
 };
 
 export const placeholderCourses: Course[] = [
@@ -46,7 +46,7 @@ export const placeholderCourses: Course[] = [
     modality: 'Clases teórico-prácticas con enfoque en casos reales.',
     priceClp: 180000,
     durationHours: 32,
-    moodleCourseUrl: `${placeholderContent.moodleUrl}/course/view.php?id=1`,
+    moodleCourseUrl: '',
   },
   {
     id: 'calidad',
@@ -68,7 +68,7 @@ export const placeholderCourses: Course[] = [
     modality: 'Online con sesiones prácticas y material descargable.',
     priceClp: 120000,
     durationHours: 20,
-    moodleCourseUrl: `${placeholderContent.moodleUrl}/course/view.php?id=2`,
+    moodleCourseUrl: '',
   },
 ];
 

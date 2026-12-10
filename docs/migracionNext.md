@@ -14,19 +14,24 @@ Ambiente Preview en Vercel	🟡 Pendiente de configurar
 
 2. Pendientes prioritarios
 2.1. Administración
-- [ ] Crear la primera cuenta de administrador.
-- [ ] Validar el acceso al panel /admin.
+- [x] Crear la primera cuenta de administrador.
+- [x] Validar el acceso al panel /admin.
 - [ ] Comprobar la gestión de cursos, fechas, usuarios y configuración del sitio.
-Actualmente no existe ninguna cuenta administrativa en producción.
-2.2. Integración con Moodle (Milaulas)
-- [ ] Obtener acceso administrativo a Milaulas.
+La primera cuenta administrativa se creó en producción y el usuario confirmó el acceso.
+2.2. Integración con Moodle (VPS propia)
+- [x] Moodle disponible en https://aula.vyrcap.cl (confirmado por el usuario).
+- [x] Actualizar la URL pública y configurar MOODLE_BASE_URL en Vercel Production.
+- [x] Comprobar Moodle: dominio, rol Estudiante (5) y las 9 funciones REST disponibles; configurar MOODLE_ROLE_ID en Vercel.
+- [ ] Ejecutar el script de configuración REST de la VPS (`docs/moodle-vps.md`).
 - [ ] Habilitar los Web Services REST.
 - [ ] Generar el token de integración.
+- [ ] Configurar el token y el secreto de los jobs en Vercel Production, y redesplegar.
 - [ ] Disponer de un curso de prueba con material PDF o PPT.
 - [ ] Obtener los IDs de los cursos reales.
 - [ ] Validar la creación automática de alumnos y matrículas.
 - [ ] Validar la sincronización de progreso, calificaciones y finalización de cursos.
 - [ ] Comprobar la expiración y revocación de accesos.
+- [ ] Configurar SMTP en Moodle y activar el timer de sincronización desde la VPS.
 El adaptador de integración ya está implementado, pero falta probarlo con la instancia real.
 2.3. Integración con Mercado Pago
 - [ ] Obtener acceso a la cuenta del cliente.
@@ -67,7 +72,7 @@ Ya existen 12 plantillas de notificaciones implementadas.
 Pendiente	Descripción
 Vercel Preview	Conectar el ambiente de pruebas a la rama development de Neon.
 Tareas programadas	Automatizar sincronizaciones Moodle, reintentos y notificaciones.
-Dominio definitivo	Configurar el dominio comercial de la OTEC.
+Dominio definitivo	Completado: vyrcap.cl y PUBLIC_SITE_URL en Vercel Production.
 Documentación técnica	Actualizar el README con el despliegue realizado y la versión actual de pnpm.
 Pruebas de aceptación	Validar el flujo completo con las integraciones reales.
 
@@ -94,7 +99,7 @@ Integración externa con Retool	Opcional
 5. Información que debemos solicitar al cliente
 Para avanzar, resumiría la solicitud al cliente en estos puntos:
 1. Cuenta de administrador de la plataforma.
-2. Acceso administrativo a Moodle/Milaulas.
+2. Configuración del servicio REST de Moodle en la VPS propia.
 3. Curso de prueba en Moodle.
 4. Acceso a Mercado Pago.
 5. Correo y dominio corporativo.

@@ -20,7 +20,7 @@ Guía oficial: https://www.mercadopago.cl/developers/es/docs/checkout-pro-prefer
 
 El enlace existe desde el catálogo y desde la matrícula. El iframe es opcional y requiere que el servidor Moodle autorice el dominio del sitio; siempre se conserva la alternativa de abrir una pestaña.
 
-Para la matrícula automática: MOODLE_BASE_URL, MOODLE_TOKEN y MOODLE_ROLE_ID. Habilitar Web Services REST y funciones core_user_get_users_by_field, core_user_create_users, enrol_manual_enrol_users y enrol_manual_unenrol_users. Habilitar la matrícula manual en el curso y configurar el ID correcto. El token debe pertenecer a una cuenta técnica con el menor privilegio necesario. Moodle administra sus credenciales separadamente; no es un SSO.
+La instancia de producción es `https://aula.vyrcap.cl`, alojada en VPS propia. Para la matrícula automática: `MOODLE_BASE_URL`, `MOODLE_TOKEN` y `MOODLE_ROLE_ID` (rol de estudiante confirmado, sin asumir el ID 5). Habilitar un servicio externo REST restringido a la cuenta técnica y las nueve funciones documentadas en [moodle-vps.md](moodle-vps.md). Habilitar la matrícula manual en el curso y configurar el enlace real `https://aula.vyrcap.cl/course/view.php?id=<ID_REAL>`. Moodle administra sus credenciales separadamente; no es un SSO.
 
 El estado de sincronización se registra incluso si Moodle no está configurado o rechaza una solicitud. Se puede reintentar desde la pestaña Matrículas de /admin. El job protegido /api/jobs/moodle puede ejecutar reintentos periódicos, evitando crear dos alumnos/matrículas simultáneamente para el mismo registro.
 
@@ -39,6 +39,6 @@ No guardar tokens o contraseñas en integration_settings.public_config ni paymen
 
 ## Ampliaciones de Moodle y correo
 
-Confirmar primero si el alojamiento de Milaulas permite configurar REST y los servicios requeridos. El adaptador consulta cursos del usuario, calificaciones y actividades con progreso real; si la función falla, no se inventan datos. Los requisitos definitivos de certificación se deben validar antes de emitir certificados.
+El adaptador consulta cursos del usuario, calificaciones y actividades con progreso real; si la función falla, no se inventan datos. En `/admin` → Integraciones → Verificar conexión se comprueba la API y se muestran los cursos accesibles, sin exponer el token. El resultado no sustituye las pruebas de matrícula y progreso. La configuración de SMTP en Moodle es necesaria para que los usuarios creados automáticamente reciban sus instrucciones de acceso. Los requisitos definitivos de certificación se deben validar antes de emitir certificados.
 
 La cola `notification_outbox` y `notification_templates` están implementadas; los mensajes se despachan solo cuando `EMAIL_NOTIFICATIONS_ENABLED=true`, `EMAIL_FROM` y `RESEND_API_KEY` sean válidos. El envío queda fuera de la transacción de negocio, se reintenta y utiliza claves de idempotencia. Ver los disparadores y las decisiones pendientes en [requisitos-cliente.md](requisitos-cliente.md). PayPal queda registrado e inactivo, sin API de cobro.

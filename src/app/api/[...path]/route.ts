@@ -7,7 +7,7 @@ import { profile, updateProfile, contact, enrollments, orders } from '@/server/a
 import { contactSchema, profileSchema, checkoutSchema } from '@/server/validation';
 import { checkout, webhook, reconcilePayment } from '@/server/payments';
 import { dashboard, listResource, saveResource } from '@/server/admin';
-import { retryMoodle, syncMoodle,syncProgress } from '@/server/moodle';
+import { moodleConnectionStatus,retryMoodle, syncMoodle,syncProgress } from '@/server/moodle';
 import { publicLegal,publishLegal } from '@/server/legal';
 import { quote,ownGroupSeats,redeemSeat } from '@/server/commerce';
 import { quoteInput,purchaseInput } from '@/lib/commerce';
@@ -140,6 +140,7 @@ async function dispatch(request:NextRequest,ctx:Context){
     if(path[0]==='admin'){
       await requireUser(request,true);
       if(method==='GET' && endpoint==='admin/dashboard') return json(await dashboard());
+      if(method==='GET' && endpoint==='admin/moodle-status') return json(await moodleConnectionStatus());
       if(method==='GET' && path.length===2){
         const page=z.coerce.number().int().min(0).max(10000).parse(request.nextUrl.searchParams.get('page')??0);
         return json(await listResource(path[1],page*50));

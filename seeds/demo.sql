@@ -16,7 +16,7 @@ values (
     "contactEmail": "otecvyrcap@gmail.com",
     "contactPhone": "+56 9 6131 3352 | +56 9 3576 5576",
     "contactAddress": "",
-    "moodleUrl": "https://moodle.example.com"
+    "moodleUrl": ""
   }'::jsonb
 )
 on conflict (key) do update set value = excluded.value;
@@ -55,7 +55,7 @@ Además, nuestro curso PAC (Plan de Aseguramiento de la Calidad) se encuentra va
     'Aprende con una modalidad online flexible y acompañada',
     'Acceso a Aula Virtual',
     'Nuestros cursos combinan clases en vivo, material de apoyo y actividades prácticas para que puedas avanzar sin dejar de lado tus responsabilidades laborales.',
-    '{"embedEnabled": true, "fallbackTarget": "_blank"}'::jsonb,
+    '{"embedEnabled": false, "fallbackTarget": "_blank"}'::jsonb,
     'published',
     30
   )
@@ -102,7 +102,7 @@ values
     'Clases teórico-prácticas con enfoque en casos reales.',
     180000,
     32,
-    'https://moodle.example.com/course/view.php?id=1',
+    null,
     'published',
     10
   ),
@@ -122,7 +122,7 @@ values
     'Online con sesiones prácticas y material descargable.',
     120000,
     20,
-    'https://moodle.example.com/course/view.php?id=2',
+    null,
     'published',
     20
   )
@@ -202,7 +202,7 @@ values
     'Aula Virtual',
     'moodle',
     'sandbox',
-    '{"baseUrl": "https://moodle.example.com", "embedEnabled": true}'::jsonb,
+    '{"baseUrl": "", "embedEnabled": false}'::jsonb,
     'Mantener disponible el acceso al aula para que los alumnos puedan revisar clases, materiales y actividades del curso.'
   ),
   (

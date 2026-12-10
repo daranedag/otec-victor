@@ -2,19 +2,47 @@ import 'server-only';
 import { query } from './db';
 import { ApiError } from './http';
 import { enqueueNotice } from './notifications';
+import { moodleBaseUrl, moodleCourseLink, positiveRoleId, requiredMoodleFunctions, resolveMoodleCourseId, type MoodleConnectionStatus } from '@/lib/moodle-config';
 
 async function moodle<T>(functionName: string, params: Record<string,string>) {
-  const base = process.env.MOODLE_BASE_URL;
+  const base = moodleBaseUrl(process.env.MOODLE_BASE_URL);
   const token = process.env.MOODLE_TOKEN;
   if(!base || !token) throw new ApiError(503,'La API de Moodle no está configurada.');
-  const url = new URL(base.replace(/\/$/,'')+'/webservice/rest/server.php');
-  if(url.protocol!=='https:' && process.env.NODE_ENV==='production') throw new ApiError(503,'Moodle requiere HTTPS.');
+  const url = new URL(base+'/webservice/rest/server.php');
   const response = await fetch(url,{method:'POST',body:new URLSearchParams({
     wstoken:token, wsfunction:functionName,moodlewsrestformat:'json',...params
-  }),signal:AbortSignal.timeout(10000),cache:'no-store'});
+  }),signal:AbortSignal.timeout(10000),cache:'no-store',redirect:'error'});
   const result = await response.json();
-  if(!response.ok || result?.exception || result?.errorcode) throw new Error('Moodle rechazó '+functionName);
+  if(!response.ok || result?.exception || result?.errorcode) {
+    // The upstream message can contain personal data or credentials; expose only a safe error code.
+    const code=typeof result?.errorcode==='string' && /^[a-zA-Z0-9_-]{1,80}$/.test(result.errorcode)?` (${result.errorcode})`:'';
+    throw new Error('Moodle rechazó '+functionName+code);
+  }
   return result as T;
+}
+
+export async function moodleConnectionStatus():Promise<MoodleConnectionStatus>{
+  const baseUrl=moodleBaseUrl(process.env.MOODLE_BASE_URL);
+  const tokenConfigured=!!process.env.MOODLE_TOKEN;
+  const roleId=positiveRoleId(process.env.MOODLE_ROLE_ID);
+  const result:MoodleConnectionStatus={baseUrl,tokenConfigured,roleId,status:'not_configured',missingFunctions:[],courses:[],message:'Configura la URL HTTPS y el token técnico de Moodle en Vercel.'};
+  if(!baseUrl||!tokenConfigured)return result;
+  try{
+    const site=await moodle<{functions?:{name:string}[]}>('core_webservice_get_site_info',{});
+    const allowed=new Set(Array.isArray(site.functions)?site.functions.map(f=>f.name):[]);
+    result.missingFunctions=requiredMoodleFunctions.filter(name=>!allowed.has(name));
+    if(allowed.has('core_course_get_courses')){
+      const courses=await moodle<{id:number;fullname:string;visible?:number|boolean}[]>('core_course_get_courses',{});
+      if(!Array.isArray(courses))throw new Error('Moodle no devolvió una lista válida de cursos.');
+      result.courses=courses.filter(c=>Number.isSafeInteger(c.id)&&c.id>1&&typeof c.fullname==='string').map(c=>({id:c.id,name:c.fullname,url:moodleCourseLink(baseUrl,c.id),visible:c.visible!==0&&c.visible!==false}));
+    }
+    result.status=result.missingFunctions.length||!roleId?'incomplete':'connected';
+    result.message=result.status==='connected'?'Conexión REST verificada. Asocia los cursos del catálogo con los cursos reales de Moodle y prueba una matrícula.':'La API respondió, pero faltan funciones autorizadas o el rol de estudiante confirmado.';
+  }catch{
+    result.status='error';
+    result.message='No se pudo verificar la conexión REST. Revisa HTTPS, el token, el servicio y los permisos de Moodle.';
+  }
+  return result;
 }
 
 export async function syncMoodle(enrollmentId:string) {
@@ -30,14 +58,15 @@ export async function syncMoodle(enrollmentId:string) {
    ) select e.id,e.user_id,e.moodle_user_id,e.status,e.access_expires_at,a.email,p.full_name,c.moodle_course_url,c.metadata
      from claimed e join accounts a on a.id=e.user_id join profiles p on p.user_id=e.user_id join courses c on c.id=e.course_id`,[enrollmentId]);
   if(!item) return {status:'skipped'};
-  if(!process.env.MOODLE_BASE_URL || !process.env.MOODLE_TOKEN) {
+  const base=moodleBaseUrl(process.env.MOODLE_BASE_URL);
+  const roleId=positiveRoleId(process.env.MOODLE_ROLE_ID);
+  if(!base || !process.env.MOODLE_TOKEN || !roleId) {
     await query("update enrollments set moodle_sync_status='disabled',moodle_sync_error=null where id=$1",[enrollmentId]);
     return {status:'disabled'};
   }
-  let courseId = Number(item.metadata?.moodle_course_id);
   try {
-    if(!courseId && item.moodle_course_url) courseId=Number(new URL(item.moodle_course_url).searchParams.get('id'));
-    if(!Number.isSafeInteger(courseId) || courseId<=0) throw new Error('Configura el ID del curso de Moodle.');
+    const courseId=resolveMoodleCourseId(base,item.moodle_course_url,item.metadata);
+    if(!courseId) throw new Error('Asocia este curso a un curso real de Moodle: revisa su enlace e identificador.');
     let userId=Number(item.moodle_user_id);
     if(!userId) {
       const users=await moodle<{id:number}[]>('core_user_get_users_by_field', {'field':'email','values[0]':item.email});
@@ -57,15 +86,15 @@ export async function syncMoodle(enrollmentId:string) {
       const input:Record<string,string>={'enrolments[0][courseid]':String(courseId),'enrolments[0][userid]':String(userId)};
       if(item.status==='cancelled') await moodle('enrol_manual_unenrol_users',input);
       else {
-        input['enrolments[0][roleid]']=process.env.MOODLE_ROLE_ID || '5';
+        input['enrolments[0][roleid]']=String(roleId);
         if(item.access_expires_at) input['enrolments[0][timeend]']=String(Math.floor(new Date(item.access_expires_at).getTime()/1000));
         await moodle('enrol_manual_enrol_users',input);
       }
     } else if(item.status!=='cancelled') throw new Error('No se pudo resolver el usuario de Moodle.');
     await query("update enrollments set moodle_user_id=coalesce($2,moodle_user_id),moodle_sync_status='synced',moodle_sync_error=null,moodle_sync_at=now() where id=$1 and status=$3",[enrollmentId,userId?String(userId):null,item.status]);
-    if(item.status!=='cancelled'&&item.moodle_course_url) {
+    if(item.status!=='cancelled') {
       const [c]=await query<{title:string}>("select c.title from courses c join enrollments e on e.course_id=c.id where e.id=$1",[enrollmentId]);
-      await enqueueNotice('moodle_access',item.email,{course:c?.title??'Curso',moodle_url:item.moodle_course_url},'moodle:'+enrollmentId);
+      await enqueueNotice('moodle_access',item.email,{course:c?.title??'Curso',moodle_url:moodleCourseLink(base,courseId)},'moodle:'+enrollmentId);
     }
     return {status:'synced'};
   } catch(e){
@@ -75,8 +104,9 @@ export async function syncMoodle(enrollmentId:string) {
   }
 }
 export async function retryMoodle() {
+  if(!moodleBaseUrl(process.env.MOODLE_BASE_URL)||!process.env.MOODLE_TOKEN||!positiveRoleId(process.env.MOODLE_ROLE_ID))return {processed:0,results:[],status:'disabled'};
   const pending=await query<{id:string}>(`select id from enrollments where status in ('active','completed','cancelled') and (
-    moodle_sync_status='pending' or (moodle_sync_status in ('failed','syncing') and moodle_sync_at < now()-interval '5 minutes'))
+    moodle_sync_status in ('pending','disabled') or (moodle_sync_status in ('failed','syncing') and moodle_sync_at < now()-interval '5 minutes'))
     order by coalesce(moodle_sync_at,created_at) limit 10`);
   const results=await Promise.all(pending.map(p=>syncMoodle(p.id)));
   return {processed:pending.length,results};
@@ -84,13 +114,14 @@ export async function retryMoodle() {
 
 
 export async function syncProgress(userId?:string){
-  if(!process.env.MOODLE_BASE_URL||!process.env.MOODLE_TOKEN)return {status:'disabled'};
+  const base=moodleBaseUrl(process.env.MOODLE_BASE_URL);
+  if(!base||!process.env.MOODLE_TOKEN)return {status:'disabled'};
   const items=await query<{id:string;user_id:string;email:string;title:string;moodle_user_id:string;metadata:Record<string,unknown>;moodle_course_url:string|null;status:string}>(`select e.id,e.user_id,a.email,c.title,e.moodle_user_id,c.metadata,c.moodle_course_url,e.status from enrollments e join accounts a on a.id=e.user_id join courses c on c.id=e.course_id
     where e.status in ('active','completed') and e.moodle_user_id is not null and ($1::text is null or e.user_id=$1) order by e.progress_synced_at nulls first limit 5`,[userId??null]);
   let synced=0;
   await Promise.all(items.map(async item=>{
     try{
-      const courseId=Number(item.metadata?.moodle_course_id || (item.moodle_course_url?new URL(item.moodle_course_url).searchParams.get('id'):null));
+      const courseId=resolveMoodleCourseId(base,item.moodle_course_url,item.metadata);
       if(!courseId)return;
       const courses=await moodle<Array<{id:number;progress?:number|null;completed?:boolean}>>('core_enrol_get_users_courses',{userid:item.moodle_user_id});
       const course=courses.find(c=>c.id===courseId);

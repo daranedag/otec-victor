@@ -57,15 +57,93 @@ El respaldo diario conserva copias locales con suma de comprobación, en `/var/b
 
 También se recomienda crear un usuario administrativo individual con `sudo`, habilitar su clave SSH, probar una segunda conexión y, únicamente después, desactivar acceso por contraseña y acceso directo de root. El instalador no cambia estas opciones para evitar bloquear la conexión existente.
 
-## Integración siguiente con Next.js
+## Integración con Next.js (Moodle ya instalado)
 
-Consultar el adaptador `src/server/moodle.ts` y [docs/integrations.md](integrations.md). Configurar después de comprobar el aula:
+No volver a ejecutar `install-moodle.sh`. El sitio de producción ya apunta a `https://aula.vyrcap.cl`; no se han supuesto IDs de cursos. El procedimiento siguiente crea una cuenta técnica y un servicio REST restringido, sin reinstalar ni editar cursos existentes.
 
-1. Un curso de prueba con material de ejemplo y matrícula manual habilitada.
-2. Una cuenta técnica de integración y servicio externo REST limitado a las funciones requeridas por el BFF: `core_user_get_users_by_field`, `core_user_create_users`, `enrol_manual_enrol_users`, `enrol_manual_unenrol_users`, `core_enrol_get_users_courses`, `gradereport_user_get_grade_items` y `core_completion_get_activities_completion_status`.
-3. En Vercel, la URL base `https://aula.vyrcap.cl`, un token sensible (`MOODLE_TOKEN`) y el rol de estudiante verificado (`MOODLE_ROLE_ID`), sin exponerlos en el navegador.
-4. Asociar el ID del curso Moodle al curso del catálogo y validar creación de usuario, matrícula, cancelación y lectura de progreso real.
-5. Configurar correo SMTP y aplicar las decisiones de autenticación del alumnado; instalar Moodle no establece SSO con Next.js.
+### 1. Copiar y comprobar el script
+
+Desde PowerShell en la carpeta del proyecto:
+
+```powershell
+scp scripts/configure-moodle-integration.sh scripts/enable-moodle-sync-jobs.sh root@104.249.136.131:/root/
+```
+
+En SSH:
+
+```bash
+bash /root/configure-moodle-integration.sh --check
+```
+
+La comprobación no modifica Moodle. Confirma el `wwwroot` HTTPS, el rol Estudiante real, matrícula manual y la disponibilidad de las funciones REST. También lista los IDs reales de los cursos, si tienen matrícula manual y seguimiento de finalización habilitados. Si falla, no ejecutar `--apply` hasta corregir la causa.
+
+**Si falla por `wwwroot`:** la instancia instalada utiliza `https://aula.vyrcap.cl` (sin «s»). Comprueba el valor efectivo sin mostrar credenciales del archivo:
+
+```bash
+runuser -u www-data -- php8.3 -r 'define("CLI_SCRIPT", true); require "/srv/moodle/config.php"; echo $CFG->wwwroot, PHP_EOL;'
+curl -sS --max-time 15 -o /dev/null -w 'HTTP %{http_code}; redirección %{redirect_url}\n' https://aula.vyrcap.cl/login/index.php
+```
+
+El script de integración debe coincidir con el `wwwroot` de la instalación existente. Si el valor efectivo es `https://aula.vyrcap.cl`, utiliza la versión actual del script (sin «s») y no modifiques la VPS. Si aún aparece una discrepancia o falla HTTPS, comprueba el valor y la configuración DNS antes de ejecutar `--apply`. No reinstales Moodle ni cambies sus credenciales o base de datos para resolver esta diferencia.
+
+### 2. Crear servicio y token técnico
+
+```bash
+bash /root/configure-moodle-integration.sh --apply
+```
+
+Escribir `CONFIGURAR` cuando lo solicite. Se habilitan Web Services REST y el seguimiento de finalización; se crea el usuario técnico `vyrcap_integration`, un rol dedicado que solo puede asignar el rol Estudiante, y un servicio personalizado de usuarios autorizados con estas nueve funciones:
+
+- `core_webservice_get_site_info`
+- `core_course_get_courses`
+- `core_user_get_users_by_field`
+- `core_user_create_users`
+- `enrol_manual_enrol_users`
+- `enrol_manual_unenrol_users`
+- `core_enrol_get_users_courses`
+- `gradereport_user_get_grade_items`
+- `core_completion_get_activities_completion_status`
+
+No se asigna rol administrador, no se habilitan funciones de edición de cursos/nota ni se instala software. El script no sobrescribe usuarios, servicios, roles o tokens existentes. El token vence en 365 días y queda guardado, junto con el ID real del rol y un secreto para las tareas programadas, en `/root/vyrcap-moodle-integration.env` con permisos 0600. Revisar el resumen de verificación REST; una respuesta correcta confirma conexión y funciones autorizadas, no todavía las operaciones de matrícula.
+
+Si `--apply` crea el servicio pero advierte que no pudo verificarlo por HTTPS, **no volver a ejecutar `--apply`**. Copiar `scripts/verify-moodle-integration.sh` a la VPS y ejecutar `bash /root/verify-moodle-integration.sh`. El diagnóstico reutiliza el token existente, muestra códigos HTTP/cURL/Moodle y verifica las funciones de lectura sin enviar el token ni datos personales a la terminal. Si falla el acceso público, compara HTTPS local con el mismo dominio y validación del certificado; no desactiva TLS ni modifica Moodle.
+
+### 3. Configurar Vercel Production
+
+En el proyecto `otec-victor`, Settings → Environment Variables:
+
+| Variable | Valor | Tipo |
+|---|---|---|
+| `MOODLE_BASE_URL` | `https://aula.vyrcap.cl` (ya configurada) | Configuración |
+| `MOODLE_ROLE_ID` | `5` (confirmado por `--check` y configurado en Vercel Production) | Configuración |
+| `MOODLE_TOKEN` | Valor del archivo privado de la VPS | Secreto |
+| `CRON_SECRET` | Valor del archivo privado de la VPS | Secreto |
+| `PUBLIC_SITE_URL` | `https://vyrcap.cl` (ya configurada) | Configuración |
+
+Consultar los valores únicamente en una sesión SSH privada (`cat /root/vyrcap-moodle-integration.env`) y copiarlos al panel de Vercel. No pegar en el chat, no subir a Git ni guardarlos en `integration_settings.public_config`. No compartir las credenciales de producción con Preview. Desplegar de nuevo incluyendo las mejoras del repositorio.
+
+### 4. Asociar y probar cursos
+
+En `/admin` → Integraciones → **Verificar conexión**, consultar los cursos accesibles y copiar sus enlaces. Para cada curso comercial, editar el campo **Enlace al curso en Moodle** usando el enlace con el identificador real (`https://aula.vyrcap.cl/course/view.php?id=ID_REAL`). Si el campo avanzado `metadata.moodle_course_id` se usa, debe coincidir con el enlace. El ID del sitio (1) no es un curso matriculable. Los enlaces generales al aula no activan matrículas por sí solos.
+
+Crear un curso de prueba con un PDF o PPT no sensible, habilitar su método de matrícula manual y seguimiento de finalización, y configurar SMTP en Moodle para que los nuevos alumnos reciban su contraseña inicial. Probar matrícula, acceso desde Mi cuenta, progreso, calificaciones, finalización y cancelación con una cuenta de prueba. Moodle conserva su autenticación propia; instalar Moodle no establece SSO. Mantener integración en estado de prueba hasta validar. El aula se abre en una pestaña independiente, sin reducir protecciones de iframe.
+
+### 5. Activar sincronización periódica desde la VPS
+
+Después de guardar `CRON_SECRET` en Vercel y desplegar:
+
+```bash
+bash /root/enable-moodle-sync-jobs.sh
+```
+
+Escribir `ACTIVAR`. El script instala un timer cada 15 minutos para `/api/jobs/moodle` y `/api/jobs/moodle-progress`; no lo habilita si la primera llamada falla. No imprime credenciales ni modifica la base de datos de Moodle directamente. Revisar:
+
+```bash
+systemctl list-timers --all vyrcap-nextjs-moodle-sync.timer
+journalctl -u vyrcap-nextjs-moodle-sync.service -n 30 --no-pager
+```
+
+Este timer es independiente del cron interno de Moodle, que permanece activo cada minuto. La programación de notificaciones de Next.js y SMTP se valida por separado.
 
 ## Referencias técnicas
 

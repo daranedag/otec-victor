@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { Info } from 'lucide-react';
 import { api } from '@/lib/api';
 import { dashboardFields,fieldInfo,formatAdminValue,optionLabel,readSiteSettings,resources,siteSettingFields,type Field,type FieldInfo,type Row } from '@/lib/admin-fields';
+import type { MoodleConnectionStatus } from '@/lib/moodle-config';
 
 // Render help above both the horizontally scrolling table and the scrollable editor.
 function InfoHint({label,description}:FieldInfo){
@@ -67,6 +68,28 @@ function EditField({resource,field,row}:{resource:string;field:Field;row:Row}){
       <input {...props} type={field.kind==='number'?'number':field.kind==='date'?'date':field.kind==='datetime'?'datetime-local':'text'} min={field.kind==='number'?0:undefined} required={!field.nullable}/>}
   </div>;
 }
+function MoodleStatusPanel(){
+  const [result,setResult]=useState<MoodleConnectionStatus|null>(null);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  async function check(){
+    setBusy(true);setError('');setResult(null);
+    try{setResult(await api<MoodleConnectionStatus>('/api/admin/moodle-status'));}
+    catch(e){setError(e instanceof Error?e.message:'No se pudo consultar Moodle.');}
+    finally{setBusy(false);}
+  }
+  return <section className="admin-moodle-status" aria-label="Conexión del aula virtual">
+    <div className="admin-toolbar"><h3>Aula virtual Moodle</h3><button className="ghost-button" disabled={busy} onClick={()=>void check()}>{busy?'Verificando...':'Verificar conexión'}</button></div>
+    <p>Comprueba el servicio REST y consulta los cursos disponibles para asociarlos al catálogo. El token nunca se muestra en el panel.</p>
+    {error&&<p role="alert" className="form-status">{error}</p>}
+    {result&&<div aria-live="polite">
+      <p><strong>{result.status==='connected'?'Conexión REST verificada':result.status==='error'?'Error de conexión':'Configuración pendiente'}</strong> — {result.message}</p>
+      <dl className="admin-moodle-details"><div><dt>Dirección del aula</dt><dd>{result.baseUrl?<a href={result.baseUrl} target="_blank" rel="noreferrer">{result.baseUrl}</a>:'Sin configurar'}</dd></div><div><dt>Token técnico</dt><dd>{result.tokenConfigured?'Configurado':'Pendiente'}</dd></div><div><dt>Rol de estudiante</dt><dd>{result.roleId??'Pendiente'}</dd></div></dl>
+      {result.missingFunctions.length>0&&<details><summary>Funciones de Moodle pendientes ({result.missingFunctions.length})</summary><ul>{result.missingFunctions.map(name=><li key={name}><code>{name}</code></li>)}</ul></details>}
+      {result.courses.length>0?<><h4>Cursos encontrados</h4><p>Copia el enlace del curso correspondiente en el campo «Enlace al curso en Moodle» de la sección Cursos.</p><div className="admin-table-scroll"><table className="admin-table"><thead><tr><th scope="col"><HelpLabel info={{label:'Código Moodle',description:'Identificador real del curso en el aula virtual.'}}/></th><th scope="col"><HelpLabel info={{label:'Nombre del curso',description:'Nombre que tiene el curso en Moodle.'}}/></th><th scope="col"><HelpLabel info={{label:'Enlace del curso',description:'Enlace que debes asociar al curso del catálogo de VYRCAP.'}}/></th><th scope="col"><HelpLabel info={{label:'Visibilidad',description:'Indica si el curso está configurado como visible u oculto en Moodle.'}}/></th></tr></thead><tbody>{result.courses.map(course=><tr key={course.id}><td>{course.id}</td><td>{course.name}</td><td><a href={course.url} target="_blank" rel="noreferrer">{course.url}</a></td><td>{course.visible?'Visible':'Oculto'}</td></tr>)}</tbody></table></div></>:result.status==='connected'&&<p>No se encontraron cursos accesibles para la cuenta técnica.</p>}
+    </div>}
+  </section>;
+}
 function fieldValue(field:Field,row:Row){
   const value=row[field.name]??field.default??'';
   if(field.kind==='json')return JSON.stringify(value||{},null,2);
@@ -127,6 +150,7 @@ export default function AdminPanel({email}:{email:string}){
       {message&&<p className="form-status" role="status">{message}</p>}
       {busy&&<p role="status">Cargando...</p>}
       {section==='overview'&&<div className="admin-metrics">{Object.entries(dashboardFields).map(([k,info])=><article key={k}><HelpLabel info={info}/><strong>{formatAdminValue('overview',k,metrics[k])}</strong></article>)}</div>}
+      {section==='integration_settings'&&<MoodleStatusPanel/>}
       {section==='payment_orders'&&<form className="admin-inline" onSubmit={e=>{e.preventDefault();void action('reconcile-payment',{paymentId:String(new FormData(e.currentTarget).get('paymentId'))});}}><div className="admin-field"><HelpLabel info={{label:'Código del pago en Mercado Pago',description:'Ingresa el número de pago de Mercado Pago para consultar su estado y conciliarlo con la orden del sitio.'}} htmlFor="admin-payment-id"/><input id="admin-payment-id" name="paymentId" pattern="[0-9]+" required /></div><button className="primary-button compact" disabled={busy}>Consultar proveedor</button></form>}
       {resource && <><div className="admin-table-scroll"><table className="admin-table"><thead><tr>{resource.columns.map(c=><th scope="col" key={c}><HelpLabel info={fieldInfo(resource.name,c)}/></th>)}<th scope="col"><HelpLabel info={fieldInfo(resource.name,'actions')}/></th></tr></thead><tbody>
       {rows.map(row=><tr key={String(row[resource.key??'id'])}>{resource.columns.map(c=><td key={c}>{formatAdminValue(resource.name,c,row[c],row)}</td>)}<td>
