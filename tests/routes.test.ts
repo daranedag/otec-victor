@@ -33,6 +33,10 @@ test('profile, student purchase and admin endpoints require a valid session',asy
   assert.equal(purchase.status,401);
   const admin=await GET(new NextRequest('http://localhost:3000/api/admin/dashboard'),ctx('admin','dashboard'));
   assert.equal(admin.status,401);
+  const emailStatus=await GET(new NextRequest('http://localhost:3000/api/admin/email-status'),ctx('admin','email-status'));
+  assert.equal(emailStatus.status,401);
+  const emailTest=await POST(new NextRequest('http://localhost:3000/api/admin/test-email',{method:'POST'}),ctx('admin','test-email'));
+  assert.equal(emailTest.status,401);
 });
 test('cross-site mutation is rejected before reading credentials',async()=>{
   const r=await PUT(new NextRequest('http://localhost:3000/api/me/profile',{method:'PUT',headers:{origin:'https://another.example','content-type':'application/json'},body:'{}'}),ctx('me','profile'));

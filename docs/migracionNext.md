@@ -1,110 +1,213 @@
-1. Estado de la migración
-Componente	Estado
-Migración del frontend React/Vite a Next.js	✅ Completado
-Migración del backend Express a Next.js	✅ Completado
-Migración de InsForge a Neon PostgreSQL	✅ Completado
-Aplicación de las 5 migraciones SQL	✅ Completado
-Repositorio en GitHub	✅ Completado
-Despliegue en Vercel	✅ Completado
-Conexión a base de datos de producción	✅ Completado
-Panel administrativo	✅ Implementado
-Portal del alumno	✅ Implementado
-Ambiente Preview en Vercel	🟡 Pendiente de configurar
+# VYRCAP — Estado y pendientes de la migración a Next.js
 
+Actualizado: 10 de diciembre de 2026 (hora de Chile).
 
-2. Pendientes prioritarios
-2.1. Administración
-- [x] Crear la primera cuenta de administrador.
-- [x] Validar el acceso al panel /admin.
-- [ ] Comprobar la gestión de cursos, fechas, usuarios y configuración del sitio.
-La primera cuenta administrativa se creó en producción y el usuario confirmó el acceso.
-2.2. Integración con Moodle (VPS propia)
-- [x] Moodle disponible en https://aula.vyrcap.cl (confirmado por el usuario).
-- [x] Actualizar la URL pública y configurar MOODLE_BASE_URL en Vercel Production.
-- [x] Comprobar Moodle: dominio, rol Estudiante (5) y las 9 funciones REST disponibles; configurar MOODLE_ROLE_ID en Vercel.
-- [x] Ejecutar el script de configuración REST de la VPS (`docs/moodle-vps.md`).
-- [x] Habilitar los Web Services REST y verificar por HTTPS las 9 funciones autorizadas.
-- [x] Generar el token de integración, vigente hasta el 10 de diciembre de 2027; verificar conexión y consultas de cursos/usuario técnico.
-- [x] Configurar el token y el secreto de los jobs como variables sensibles en Vercel Production y redesplegar.
-- [ ] Verificar la conexión a Moodle desde el panel de Next.js en producción.
-- [ ] Disponer de un curso de prueba con material PDF o PPT.
-- [ ] Obtener los IDs de los cursos reales.
-- [ ] Validar la creación automática de alumnos y matrículas.
-- [ ] Validar la sincronización de progreso, calificaciones y finalización de cursos.
-- [ ] Comprobar la expiración y revocación de accesos.
-- [ ] Configurar SMTP en Moodle y activar el timer de sincronización desde la VPS.
-El servicio REST está operativo y las credenciales están configuradas en Vercel Production. Falta verificar la conexión desde Next.js, crear el primer curso real y probar la matrícula y el progreso de un alumno.
-2.3. Integración con Mercado Pago
-- [ ] Obtener acceso a la cuenta del cliente.
-- [ ] Configurar credenciales de prueba.
-- [ ] Configurar y validar el webhook.
-- [ ] Realizar compras de prueba en Sandbox.
-- [ ] Verificar la matrícula automática en Moodle después del pago.
-- [ ] Probar reembolsos.
-- [ ] Configurar las credenciales de producción.
-2.4. Documentación legal
-El sistema permite administrar y publicar los siguientes seis documentos, pero actualmente ninguno está publicado en producción:
+## 1. Resumen del estado actual
+
+La migración de la aplicación está implementada y el sitio está desplegado en producción. **El proyecto todavía no está listo para abrir inscripciones y cobros reales:** faltan las pruebas de aceptación, los documentos legales definitivos, la validación del correo desde Next.js, Mercado Pago y el contenido comercial.
+
+| Bloque | Estado real | Falta para cerrarlo |
+|---|---|---|
+| Next.js, BFF y Neon | Implementados; producción desplegada; cinco migraciones en ambas ramas | Sincronizar cambios locales con GitHub |
+| Dominio de producción | `vyrcap.cl` verificado en Vercel; `www.vyrcap.cl` verificado y configurado con redirección 308 al dominio principal | Comprobación HTTP/HTTPS desde navegador |
+| Preview | Rama Neon `development` y variables de Vercel Preview provisionadas | Primer deploy Preview, asociar URL, validar aislamiento y crear administrador |
+| Moodle | REST conectado, timer periódico, matrícula interna sincronizada; SMTP validado por el usuario | Acceso real del alumno, PDF, avance/finalización/calificaciones, vencimiento y baja |
+| Resend (Next.js) | Adaptador y prueba administrativa implementados y desplegados; clave y remitente configurados | Recibir prueba real en buzón autorizado y validar cola antes de activar |
+| Portal y administración | Funcionalidades implementadas en frontend, BFF y base de datos | Pruebas funcionales completas y revisión de usabilidad |
+| Documentos legales | Gestión y aceptación versionadas implementadas; ninguno publicado en producción | Seis textos aprobados por VYRCAP y publicación |
+| Mercado Pago | Checkout Pro, conciliación, reservas y matrículas implementados; proveedor inactivo | Credenciales, webhook y compras sandbox; después producción |
+| Catálogo y certificados | Catálogo administrable; emisión/validación/revocación por código implementadas | Oferta real, reglas de aprobación, pruebas y diseño oficial |
+
+**Cómo leer el checklist:** `[x]` significa que la implementación o la verificación indicada ya se realizó; `[ ]` significa que aún falta esa acción. Cuando existe código pero no una prueba real, se distingue expresamente.
+
+## 2. Completado
+
+### 2.1. Desarrollo e infraestructura
+
+- [x] Unificar frontend React/Vite y backend Express en Next.js App Router: sitio público, BFF, portal del alumno y panel administrativo.
+- [x] Sustituir InsForge por Neon PostgreSQL 17, proyecto `otec-victor`, base `otec_victor`.
+- [x] Crear ramas `production` y `development` y aplicar las cinco migraciones (001–005) en ambas; comprobado mediante consulta de solo lectura.
+- [x] Conectar GitHub (`daranedag/otec-victor`) y Vercel; desplegar con base de producción.
+- [x] Vincular `vyrcap.cl` como dominio de producción.
+- [x] Configurar y verificar en Vercel `www.vyrcap.cl` con redirección permanente (308) a `vyrcap.cl`.
+- [x] Crear la primera cuenta administrativa y confirmar acceso a `/admin` (verificación anterior).
+- [x] Incorporar nombres amigables, formatos y ayudas informativas a los campos del panel administrativo.
+- [x] Provisionar variables exclusivas del entorno Preview: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `PUBLIC_SITE_URL`, `CRON_SECRET`, modo sandbox de MP, modo demo y carga de seed desactivados, envíos generales desactivados. Su existencia y ámbito fueron verificados; no se leyeron los secretos.
+- [x] Implementar CI en GitHub Actions para instalación con pnpm, TypeScript, pruebas y build en main/PR.
+- [x] Verificar las 23 pruebas automatizadas de la versión local (23/23 aprobadas) y TypeScript sin errores. Existe build remoto de producción exitoso.
+
+### 2.2. Funcionalidades ya implementadas en el código
+
+Estas funcionalidades **no requieren rehacerse**, pero sí validarse con datos y servicios de prueba antes del lanzamiento.
+
+| Funcionalidad | Implementación existente |
+|---|---|
+| Registro y cuenta | Nombres, apellidos, RUT/documento extranjero único, correo, teléfono, región/comuna, ocupación opcional, contraseña, sesiones, perfil y cambio de contraseña |
+| Verificación y recuperación | Tokens de un solo uso, expiración, páginas de confirmación/recuperación, cola de correos |
+| Administración | Dashboard, gestión de catálogo, calendarios, testimonios, contenidos, contactos, usuarios, matrículas, proveedores, integraciones, cupones, promociones, documentos, facturas y certificados; ayudas en español |
+| Compra | Cuenta de alumno con correo confirmado, cotización en servidor, modalidad/fecha, cupos, reserva de 30 minutos, descuentos, aceptación legal y solicitud opcional de factura |
+| Mercado Pago | Creación de preferencia Checkout Pro, firma de webhook, consulta real al proveedor, conciliación por referencia/importe/moneda, idempotencia y revisión de pagos tardíos o duplicados sin cupos |
+| Grupos | Comprador ocupa el primer cupo; códigos únicos de canje para los restantes, con cuenta de alumno y correo verificado |
+| Moodle | Diagnóstico REST, búsqueda/alta de usuario, matrícula manual automática, fecha de expiración, reintentos, baja por cancelación y sincronización de avance/calificación |
+| Portal del alumno | Matrículas, enlace al aula, avance y calificaciones disponibles, pagos, cupos grupales y certificados |
+| Legal | Seis tipos de documentos, borradores, publicación versionada, archivo de versión anterior y registro de aceptación vigente |
+| Correo | Doce plantillas, cola durable, deduplicación, reintentos, adaptador Resend y prueba administrativa aislada |
+| Certificados | Emisión administrativa para matrícula completada, código público único, consulta del alumno, validación y revocación |
+
+## 3. Pendientes por bloque
+
+### 3.1. Ambiente de pruebas, despliegue y operación
+
+- [x] Crear la rama Neon `development` con esquema equivalente y datos técnicos de ejemplo (incluidos los seis documentos de prueba publicados).
+- [x] Crear las variables de Vercel Preview separadas de Production. `PUBLIC_SITE_URL=https://otec-victor.vercel.app`, `MERCADO_PAGO_SANDBOX=true`, `EMAIL_NOTIFICATIONS_ENABLED=false`, `DEMO_MODE=false`, `ALLOW_DEMO_SEED=false`.
+- [x] Configurar `www.vyrcap.cl` en Vercel para redirigir a producción (308).
+- [ ] Sincronizar los cambios locales pendientes con `main` de GitHub antes del siguiente despliegue desde Git. El último commit local y de la referencia `origin/main` es `f950bd8` («Integracion con Moodle»); la prueba Resend, documentación, scripts de VPS y pruebas adicionales aún presentan cambios sin commit. El despliegue directo en Vercel ya está listo, pero la integración de GitHub había devuelto HTTP 403 al intentar escribir.
+- [ ] Comprobar que `www.vyrcap.cl` responde con HTTPS y redirige correctamente desde un navegador.
+- [ ] Crear/publicar el primer deployment Preview. Vercel no registra ningún despliegue Preview al momento de la revisión.
+- [ ] Asociar `https://otec-victor.vercel.app` exclusivamente al Preview (rama Git que se defina). Actualmente está verificado, pero todavía configurado para redirigir a `vyrcap.cl` con HTTP 307; no tiene rama Git asignada.
+- [ ] Confirmar que el Preview desplegado utiliza efectivamente `development` y no `production`, verificar salud de la API y crear administrador en development. No reutilizar tokens de Moodle/Resend/MP de producción.
+- [ ] Mantener protección del Preview y definir acceso seguro de los webhooks de prueba; validar que las llamadas de Mercado Pago no queden bloqueadas por dicha protección.
+- [ ] Actualizar README, requisitos del cliente y documentación de integraciones con el estado actual. El `package.json` ya declara pnpm 12.26.0; el README aún indica 11.1.2. Corregir esa referencia sin cambiar el gestor.
+- [ ] Definir y probar respaldo/restauración de Neon y Moodle (BD y archivos), monitoreo de errores, salud HTTPS y renovación del token de Moodle antes del 10/12/2027.
+- [ ] Revisar la advertencia de compatibilidad futura de `pg` sobre `sslmode`, manteniendo validación TLS.
+
+### 3.2. Moodle — siguiente prueba
+
+- [x] Instalar Moodle en VPS propia, disponible en `https://aula.vyrcap.cl`.
+- [x] Configurar REST, rol Estudiante (5), cuenta técnica, nueve funciones autorizadas y token vigente hasta el 10/12/2027 (verificación anterior según documentación VPS).
+- [x] Guardar variables de Moodle en Vercel Production, redesplegar y verificar conexión desde el panel.
+- [x] Habilitar timer de matrícula/reintentos y progreso cada 15 minutos en la VPS (`vyrcap-nextjs-moodle-sync.timer`).
+- [x] Crear curso de prueba Moodle ID 3, PDF ID 3, matrícula manual y seguimiento de actividades.
+- [x] Asociar el curso a un borrador independiente de VYRCAP y crear matrícula interna de siete días, sin orden de pago ni publicación comercial.
+- [x] Ejecutar la sincronización: creación/resolución de usuario, matrícula REST y registro de sincronización exitoso.
+- [x] Comprobar que se ejecuta la consulta REST de progreso. Neon registra una actualización reciente, aunque el porcentaje aún es nulo y la calificación es «-».
+- [x] Configurar SMTP de Moodle con Resend; correo de prueba recibido y registro confirmado en Resend Emails por el usuario.
+- [ ] Validar rol y vigencia de la matrícula directamente en Moodle con `scripts/verify-moodle-test-student.sh`; después comprobar acceso desde Mi cuenta, inicio de sesión real en el aula y apertura del PDF.
+- [ ] Verificar que la apertura del material se refleja en el avance/finalización de VYRCAP; agregar una actividad evaluable de prueba para comprobar calificaciones.
+- [ ] Probar reintentos sin duplicar usuario/matrícula, vencimiento y revocación efectiva del acceso.
+- [ ] Validar alta automática e instrucciones de acceso/contraseña en Moodle y correo de instrucciones de Next.js con un buzón real autorizado (requiere completar Resend Next.js).
+- [ ] Definir un Moodle de pruebas separado o un alcance técnico aislado para Preview; no usar la cuenta técnica de producción en pruebas que puedan afectar alumnos reales.
+- [ ] Crear cursos y actividades definitivos en Moodle, obtener sus IDs, configurar seguimiento y vincular los cursos comerciales.
+- [ ] Cerrar la prueba interna y retirar o archivar sus datos de forma controlada al finalizar.
+
+**Estado verificado en Neon Production:** existe el borrador de prueba `vyrcap-prueba-rest` vinculado a Moodle ID 3. La matrícula del alumno ficticio `moodle-prueba-vyrcap@example.invalid` sigue activa, sincronizada en un intento, con usuario Moodle asociado y sin error. El progreso se consultó, pero no hay porcentaje disponible; la calificación devuelta es «-». La matrícula tiene vencimiento el 17/12/2026. No hay ninguna orden de pago. No usar ese correo ficticio como destinatario de pruebas ni recrear el curso. El aula mantiene autenticación independiente; no hay SSO.
+
+### 3.3. Correo corporativo y transaccional — bloqueante para verificar cuentas
+
+- [x] Definir Resend como proveedor; dominio `vyrcap.cl` y DNS configurados según confirmación del usuario.
+- [x] Configurar `RESEND_API_KEY` como variable sensible de Production y `EMAIL_FROM=VYRCAP <notificaciones@vyrcap.cl>` (sin leer la clave).
+- [x] Mantener `EMAIL_NOTIFICATIONS_ENABLED=false` en Production y Preview; confirmado en Vercel.
+- [x] Validar correo SMTP de Moodle (configuración independiente del adaptador Next.js).
+- [x] Cancelar la notificación ficticia a `@example.invalid`. Consulta actual de Production: un registro cancelado, ninguno pendiente, en proceso, fallido o enviado; no se procesó la cola.
+- [x] Implementar prueba administrativa en Integraciones, restringida al correo del administrador autenticado, con confirmación, un envío por cinco minutos y reutilización del transporte Resend real, sin activar la cola.
+- [x] Desplegar la prueba administrativa en Vercel Production (`dpl_6AQq1yamoogwx3KZcLPF6HHcLmub`, READY, confirmado nuevamente).
+- [ ] Ejecutar **Admin → Integraciones → Correo transaccional Resend → Enviar correo de prueba**, obtener el ID de mensaje y confirmar recepción en el buzón autorizado y Resend Emails. No consta envío real desde Next.js; la prueba automatizada simula el transporte.
+- [ ] Preparar credenciales/remitente de prueba independientes para Preview si se necesitan y restringir destinatarios de prueba a buzones autorizados.
+- [ ] Revisar y aprobar las doce plantillas: bienvenida, confirmación, recuperación, compra/pago, matrícula, acceso Moodle, inicio de clases, actividades, finalización, certificado, vencimiento y soporte. Neon confirma 12 plantillas en ambas ramas.
+- [ ] Verificar eventos reales de registro, verificación y recuperación de cuenta, compra/matrícula, acceso y enlaces; comprobar expiración y uso único de tokens.
+- [ ] Probar cola, reintentos, deduplicación y recuperación de mensajes en proceso; revisar la cola inmediatamente antes de activar envíos generales.
+- [ ] Autorizar y habilitar envío real de notificaciones y programar/verificar el job periódico `/api/jobs/notifications`. Los jobs Moodle ya están programados; el job de correo no cuenta con programación/validación confirmada.
+
+### 3.4. Administración y portal del alumno
+
+- [ ] Validar creación/edición/publicación/archivo de cursos, fechas, horarios, modalidades, cupos, usuarios, testimonios, contenidos y configuración conforme a las operaciones permitidas.
+- [ ] Comprobar gestión de matrículas, cupones/promociones, pagos y conciliación, grupos, solicitudes de factura, documentos legales, notificaciones, integraciones y certificados.
+- [ ] Revisar usabilidad de los campos, ayudas y formatos del panel con el administrador no técnico.
+- [ ] Probar registro con RUT válido, documento extranjero y rechazo de identificadores duplicados; inicio/cierre de sesión, edición de perfil y cambio de contraseña.
+- [ ] Probar confirmación, reenvío de verificación y recuperación de contraseña una vez validado el correo; verificar que un alumno no confirmado no pueda pagar ni canjear cupos.
+- [ ] Validar el portal del alumno, separación de roles, acceso únicamente a datos propios y estados/error de los formularios en escritorio y móvil.
+
+### 3.5. Documentación legal — bloqueante para registro y compra
+
+El panel permite publicar versiones de seis documentos y registrar aceptación. Consulta actual: **0 documentos publicados en Production**; en Development existen seis documentos de carácter técnico para pruebas, no aprobados para uso comercial. El sistema exige términos de uso y privacidad para registrar, y términos de compra y devoluciones para comprar.
+
 - [ ] Términos y condiciones de uso.
 - [ ] Política de privacidad y tratamiento de datos personales.
 - [ ] Términos y condiciones de compra.
 - [ ] Política de cancelaciones y devoluciones.
 - [ ] Política de soporte y atención al alumno.
 - [ ] Condiciones de aprobación y certificación.
-Este punto es bloqueante, ya que el registro y la compra requieren la aceptación de documentos vigentes.
-2.5. Correo electrónico
-Ya existen 12 plantillas de notificaciones implementadas.
-- [ ] Definir proveedor de correo transaccional (Resend, SendGrid u otro).
-- [ ] Configurar correo y dominio corporativo.
-- [ ] Obtener credenciales del proveedor.
-- [ ] Revisar y aprobar las plantillas.
-- [ ] Probar la verificación del correo electrónico.
-- [ ] Probar la recuperación de contraseña.
-- [ ] Habilitar las notificaciones automáticas.
-2.6. Contenido comercial
-- [ ] Cargar los cursos definitivos.
-- [ ] Actualizar precios y descripciones.
-- [ ] Definir fechas, horarios y cupos.
-- [ ] Sustituir los testimonios de ejemplo.
-- [ ] Confirmar las reglas de descuentos para grupos y exalumnos.
-- [ ] Definir las condiciones de facturación.
-- [ ] Establecer los requisitos de aprobación de cada curso.
-- [ ] Definir el diseño oficial de los certificados.
-3. Pendientes técnicos
-Pendiente	Descripción
-Vercel Preview	Conectar el ambiente de pruebas a la rama development de Neon.
-Tareas programadas	Automatizar sincronizaciones Moodle, reintentos y notificaciones.
-Dominio definitivo	Completado: vyrcap.cl y PUBLIC_SITE_URL en Vercel Production.
-Documentación técnica	Actualizar el README con el despliegue realizado y la versión actual de pnpm.
-Pruebas de aceptación	Validar el flujo completo con las integraciones reales.
+- [ ] Recibir los seis textos definitivos aprobados por VYRCAP, publicarlos, revisar enlaces y verificar la aceptación, versión vigente e historial. No promocionar documentos técnicos de Development a Production.
 
+### 3.6. Mercado Pago — integración implementada, no validada
 
-El flujo principal que debemos probar de principio a fin es:
-#chatgpt-mermaid-_r_245_{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:14px;fill:rgb(255, 255, 255);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-_r_245_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_245_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_245_ .error-icon{fill:rgba(255, 255, 255, 0.03137254901960784);}#chatgpt-mermaid-_r_245_ .error-text{fill:rgb(255, 255, 255);stroke:rgb(255, 255, 255);}#chatgpt-mermaid-_r_245_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-_r_245_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-_r_245_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-_r_245_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-_r_245_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-_r_245_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-_r_245_ .marker{fill:rgba(255, 255, 249, 0.4980392156862745);stroke:rgba(255, 255, 249, 0.4980392156862745);}#chatgpt-mermaid-_r_245_ .marker.cross{stroke:rgba(255, 255, 249, 0.4980392156862745);}#chatgpt-mermaid-_r_245_ svg{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:14px;}#chatgpt-mermaid-_r_245_ p{margin:0;}#chatgpt-mermaid-_r_245_ .label{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:rgb(255, 255, 255);}#chatgpt-mermaid-_r_245_ .cluster-label text{fill:rgb(255, 255, 255);}#chatgpt-mermaid-_r_245_ .cluster-label span{color:rgb(255, 255, 255);}#chatgpt-mermaid-_r_245_ .cluster-label span p{background-color:transparent;}#chatgpt-mermaid-_r_245_ .label text,#chatgpt-mermaid-_r_245_ span{fill:rgb(255, 255, 255);color:rgb(255, 255, 255);}#chatgpt-mermaid-_r_245_ .node rect,#chatgpt-mermaid-_r_245_ .node circle,#chatgpt-mermaid-_r_245_ .node ellipse,#chatgpt-mermaid-_r_245_ .node polygon,#chatgpt-mermaid-_r_245_ .node path{fill:rgb(27, 40, 61);stroke:rgb(31, 78, 148);stroke-width:1px;}#chatgpt-mermaid-_r_245_ .rough-node .label text,#chatgpt-mermaid-_r_245_ .node .label text,#chatgpt-mermaid-_r_245_ .image-shape .label,#chatgpt-mermaid-_r_245_ .icon-shape .label{text-anchor:middle;}#chatgpt-mermaid-_r_245_ .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#chatgpt-mermaid-_r_245_ .rough-node .label,#chatgpt-mermaid-_r_245_ .node .label,#chatgpt-mermaid-_r_245_ .image-shape .label,#chatgpt-mermaid-_r_245_ .icon-shape .label{text-align:center;}#chatgpt-mermaid-_r_245_ .node.clickable{cursor:pointer;}#chatgpt-mermaid-_r_245_ .root .anchor path{fill:rgba(255, 255, 249, 0.4980392156862745)!important;stroke-width:0;stroke:rgba(255, 255, 249, 0.4980392156862745);}#chatgpt-mermaid-_r_245_ .arrowheadPath{fill:rgba(255, 255, 249, 0.4980392156862745);}#chatgpt-mermaid-_r_245_ .edgePath .path{stroke:rgba(255, 255, 249, 0.4980392156862745);stroke-width:1px;}#chatgpt-mermaid-_r_245_ .flowchart-link{stroke:rgba(255, 255, 249, 0.4980392156862745);fill:none;}#chatgpt-mermaid-_r_245_ .edgeLabel{background-color:rgba(25, 24, 23, 1);text-align:center;}#chatgpt-mermaid-_r_245_ .edgeLabel p{background-color:rgba(25, 24, 23, 1);}#chatgpt-mermaid-_r_245_ .edgeLabel rect{opacity:0.5;background-color:rgba(25, 24, 23, 1);fill:rgba(25, 24, 23, 1);}#chatgpt-mermaid-_r_245_ .labelBkg{background-color:rgba(25, 24, 23, 0.5);}#chatgpt-mermaid-_r_245_ .cluster rect{fill:rgba(255, 255, 255, 0.03137254901960784);stroke:rgba(255, 255, 255, 0.082);stroke-width:1px;}#chatgpt-mermaid-_r_245_ .cluster text{fill:rgb(255, 255, 255);}#chatgpt-mermaid-_r_245_ .cluster span{color:rgb(255, 255, 255);}#chatgpt-mermaid-_r_245_ div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:12px;background:rgba(255, 255, 255, 0.03137254901960784);border:1px solid rgba(255, 255, 255, 0.082);border-radius:2px;pointer-events:none;z-index:100;}#chatgpt-mermaid-_r_245_ .flowchartTitleText{text-anchor:middle;font-size:18px;fill:rgb(255, 255, 255);}#chatgpt-mermaid-_r_245_ rect.text{fill:none;stroke-width:0;}#chatgpt-mermaid-_r_245_ .icon-shape,#chatgpt-mermaid-_r_245_ .image-shape{background-color:rgba(25, 24, 23, 1);text-align:center;}#chatgpt-mermaid-_r_245_ .icon-shape p,#chatgpt-mermaid-_r_245_ .image-shape p{background-color:rgba(25, 24, 23, 1);padding:2px;}#chatgpt-mermaid-_r_245_ .icon-shape .label rect,#chatgpt-mermaid-_r_245_ .image-shape .label rect{opacity:0.5;background-color:rgba(25, 24, 23, 1);fill:rgba(25, 24, 23, 1);}#chatgpt-mermaid-_r_245_ .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#chatgpt-mermaid-_r_245_ .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#chatgpt-mermaid-_r_245_ .node .neo-node{stroke:rgb(31, 78, 148);}#chatgpt-mermaid-_r_245_ [data-look="neo"].node rect,#chatgpt-mermaid-_r_245_ [data-look="neo"].cluster rect,#chatgpt-mermaid-_r_245_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-_r_245_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_245_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-_r_245_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-_r_245_-gradient);stroke-width:1px;}#chatgpt-mermaid-_r_245_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_245_ [data-look="neo"].node .neo-line path{stroke:rgb(31, 78, 148);filter:none;}#chatgpt-mermaid-_r_245_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-_r_245_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_245_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-_r_245_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-_r_245_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_245_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-_r_245_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_245_ .node text{font-size:14px;font-weight:600;letter-spacing:normal;fill:rgb(153, 206, 255);}#chatgpt-mermaid-_r_245_ .edgeLabels text{font-size:13px;font-weight:600;letter-spacing:-0.08px;fill:rgb(153, 206, 255);}#chatgpt-mermaid-_r_245_ .node tspan[font-weight="normal"],#chatgpt-mermaid-_r_245_ .edgeLabels tspan[font-weight="normal"]{font-weight:600;}#chatgpt-mermaid-_r_245_ .edgeLabel .label rect{opacity:1;rx:13px;ry:13px;fill:rgb(0, 14, 26);stroke:rgb(26, 62, 95);stroke-width:1px;}#chatgpt-mermaid-_r_245_ .node rect,#chatgpt-mermaid-_r_245_ .node circle,#chatgpt-mermaid-_r_245_ .node ellipse,#chatgpt-mermaid-_r_245_ .node polygon,#chatgpt-mermaid-_r_245_ .node path{fill:rgb(0, 40, 77);stroke:rgba(255, 255, 255, 0.1);stroke-width:1px;}#chatgpt-mermaid-_r_245_ .node rect{rx:16px;ry:16px;}#chatgpt-mermaid-_r_245_ .mermaid-decision .label-container{fill:rgb(0, 14, 26);stroke:rgb(26, 62, 95);stroke-dasharray:2,2;}#chatgpt-mermaid-_r_245_ .edgePaths .flowchart-link{stroke:rgba(255, 255, 249, 0.498);stroke-width:1px;stroke-linecap:round;stroke-linejoin:round;}#chatgpt-mermaid-_r_245_ .marker{fill:rgba(255, 255, 249, 0.498);stroke:rgba(255, 255, 249, 0.498);}#chatgpt-mermaid-_r_245_ :root{--mermaid-font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;}Registro del alumnoVerificación de correoSelección del cursoPago en Mercado PagoMatrícula en MoodleRealización del cursoValidación de aprobaciónEmisión del certificado
+**Consulta actual:** Mercado Pago, PayPal, Webpay y transferencia están inactivos en ambas ramas. No hay órdenes de pago en Production ni en Development. Vercel no tiene token ni secreto de webhook de Mercado Pago configurados; Preview tiene modo sandbox activado.
 
+- [x] Implementar Checkout Pro y webhook firmado en `/api/payments/mercadopago/webhook`; validar firma, identidad, importe, moneda y referencia consultando al proveedor.
+- [x] Implementar cotización y reserva de cupos por 30 minutos, control transaccional de disponibilidad, conciliación idempotente y marca `requires_review` para pagos recibidos sin cupos o matrículas duplicadas.
+- [x] Implementar matrícula tras pago confirmado, grupos/canje y facturación solicitada; reembolso completo procesado mediante conciliación, cancelación de matrículas activas y revocación de cupos.
+- [ ] Obtener acceso a Mercado Pago del cliente, configurar credenciales de prueba y activar el proveedor en sandbox únicamente en el ambiente de pruebas.
+- [ ] Configurar webhook y secreto por ambiente; verificar firma, consulta de pago y accesibilidad del endpoint desde Mercado Pago.
+- [ ] Realizar compras sandbox aprobadas, pendientes, rechazadas, repetidas y reintentos; comprobar que el retorno del navegador no acredita pagos.
+- [ ] Probar reservas concurrentes, cupos agotados, expiración de reservas, precios que cambian, cupones limitados, pagos tardíos, duplicados y resolución administrativa de casos `requires_review` (incluida devolución cuando corresponda).
+- [ ] Verificar una sola matrícula por alumno/curso y compra aprobada, automatización Moodle, grupos, códigos de canje, descuentos y solicitudes de factura.
+- [ ] Probar reembolsos y revocación de acceso/cupos. Definir tratamiento de reembolsos parciales, matrículas completadas y certificados ya emitidos; no considerar estos casos cubiertos por la cancelación automática de matrículas activas.
+- [ ] Configurar credenciales de producción y validar con una compra autorizada antes de habilitar cobros reales.
 
+### 3.7. Contenido y reglas comerciales
 
+Consulta de Production: **dos cursos de ejemplo publicados y un borrador técnico de prueba**. No deben presentarse los ejemplos como oferta comercial definitiva.
 
-4. Funcionalidades opcionales o de una segunda etapa
-Estas no son necesarias para completar la migración inicial.
-Funcionalidad	Estado
-PayPal	Pendiente de implementación
-Webpay Plus	Pendiente de implementación
-Transferencia bancaria	Pendiente de implementación
-Emisión automática de DTE mediante SII	Pendiente de implementación
-Certificados descargables en PDF con QR	Pendiente de diseño e implementación
-SSO entre la plataforma y Moodle	Pendiente de implementación
-Google Analytics u otro proveedor de analítica	Pendiente de configuración
-Integración externa con Retool	Opcional
+- [ ] Cargar cursos reales, descripciones, contenidos, imágenes, objetivos, público, modalidad, duración y precios.
+- [ ] Definir calendario, horarios, cupos, fechas límite y duración del acceso.
+- [ ] Reemplazar testimonios y contenido de demostración, revisar datos de contacto y marca.
+- [ ] Confirmar reglas de grupos, exalumnos, descuentos y cupones. Actualmente la cuenta compradora recibe un cupo y los restantes se asignan mediante códigos; decidir si debe permitirse que una empresa/comprador asigne todos sus cupos a terceros.
+- [ ] Definir descuentos acumulables o no (la implementación actual usa cupón explícito o mejor promoción elegible, sin acumular), inscripción gratuita y condiciones de facturación.
+- [ ] Definir requisitos de aprobación, notas mínimas, requisitos de finalización y condiciones de certificación.
 
+### 3.8. Certificados y aceptación final
 
-5. Información que debemos solicitar al cliente
-Para avanzar, resumiría la solicitud al cliente en estos puntos:
-1. Cuenta de administrador de la plataforma.
-2. Configuración del servicio REST de Moodle en la VPS propia.
-3. Curso de prueba en Moodle.
-4. Acceso a Mercado Pago.
-5. Correo y dominio corporativo.
-6. Documentos legales definitivos.
-7. Información comercial definitiva de los cursos.
-8. Requisitos de aprobación y modelo de certificado.
-Mi recomendación: comenzar por crear la cuenta de administrador y configurar el ambiente Preview. Así podremos realizar las pruebas de Moodle, Mercado Pago y correo sin afectar la aplicación que ya está desplegada en producción.
+- [x] Implementar emisión administrativa, código público único, consulta desde Mi cuenta y revocación. La emisión exige matrícula completada y acción explícita del administrador; no calcula automáticamente la aprobación según notas o reglas definitivas.
+- [ ] Acordar modelo oficial de certificado/diploma y si la primera etapa requiere descarga PDF o QR.
+- [ ] Comprobar que solo se emiten certificados a alumnos que cumplen requisitos aprobados por VYRCAP y que el código público y la revocación funcionan. Producción tiene 0 certificados.
+- [ ] Validar experiencia móvil/escritorio, accesibilidad, permisos y manejo de fallos de servicios externos.
+- [ ] Ejecutar prueba integral en ambiente aislado: registro → verificación → elección de curso/fecha → cotización → pago sandbox → matrícula Moodle → acceso/realización → avance/calificación → aprobación → certificado.
+- [ ] Revisar configuración y contenido real de producción, legal, correo, pagos, monitoreo y recuperación antes de autorizar el lanzamiento.
+
+## 4. Segunda etapa u opcionales
+
+| Funcionalidad | Estado |
+|---|---|
+| PayPal | Registrado como proveedor inactivo; falta integrar API/webhook |
+| Webpay Plus | Registrado e inactivo; falta implementar API y confirmación |
+| Transferencia bancaria | Registrada e inactiva; falta flujo de comprobantes/validación |
+| Emisión automática de DTE/SII | No implementada; existe gestión de solicitudes de factura |
+| Certificado PDF con QR | Falta diseño e implementación; validación pública por código ya existe. Priorizar según requisito del cliente |
+| SSO Next.js–Moodle | No implementado; ambos sistemas mantienen autenticación propia |
+| Analítica web | Falta definir proveedor, configuración y política correspondiente |
+| Retool externo, CRM y reportes avanzados | Opcionales; panel interno y bandeja de contactos ya disponibles |
+
+## 5. Orden recomendado para continuar
+
+| Prioridad | Próxima acción | Dependencia |
+|---|---|---|
+| P0 · inmediata | Sincronizar cambios locales con GitHub y publicar Preview dedicado; validar DB aislada y `otec-victor.vercel.app` | Permisos Git y rama Preview |
+| P0 · inmediata | Ejecutar prueba administrativa Resend Next.js, verificar recepción y aprobar plantillas | Sesión admin y buzón autorizado |
+| P0 · inmediata | Validar acceso, PDF y progreso de la matrícula Moodle existente | Acceso a Moodle como alumno de prueba |
+| P0 · cliente | Recibir y aprobar documentos legales, reglas comerciales y acceso Mercado Pago | VYRCAP |
+| P1 | Validar registro, correo, pagos sandbox, reservas concurrentes, grupos y matrículas | Preview aislado y accesos de prueba |
+| P1 | Finalizar catálogo real, vincular cursos Moodle definitivos, validar certificados y políticas | Contenido/reglas del cliente |
+| P2 · lanzamiento | Prueba integral, habilitación controlada del correo/pagos, respaldo y monitoreo | Aceptación funcional y autorización del cliente |
+
+No es necesario recrear la cuenta administrativa, la conexión REST, el curso de prueba, las ramas Neon, las cinco migraciones ni las variables Preview que ya existen.
+
+## 6. Información para solicitar al cliente
+
+- Acceso a Mercado Pago: cuenta, credenciales de pruebas y configuración/firma de webhook; credenciales de producción solamente al finalizar sandbox.
+- Aprobación de las doce plantillas y confirmación de uno o más buzones autorizados de pruebas (proveedor, dominio y remitente ya definidos).
+- Seis documentos legales definitivos aprobados por VYRCAP.
+- Información comercial de cursos, materiales, imágenes, fechas, horarios, cupos, precios, promociones y facturación.
+- Reglas de grupos (incluida compra por empresas), exalumnos, cancelaciones/reembolsos, aprobación, notas mínimas y certificación.
+- Modelo oficial de certificado y confirmación de si PDF/QR son requisito inicial.
+
+## 7. Evidencia de la revisión
+
+| Fuente revisada | Resultado |
+|---|---|
+| Repositorio local, commit `f950bd8` y cambios de trabajo | Implementación funcional en `src/app`, `src/components`, `src/server`, `src/lib`; cinco SQL en `migrations/`; scripts Moodle/Resend, pruebas y documentación pendientes de sincronizar |
+| Neon, consulta de solo lectura | Production y Development con 5 migraciones, 12 plantillas cada una; Production: 2 cursos publicados, 1 borrador, 0 legales publicados, 0 órdenes, 0 certificados, 1 notificación cancelada y matrícula Moodle de prueba sincronizada; Development: 2 cursos publicados, 6 legales técnicos, 0 órdenes y cola vacía |
+| Vercel, consulta de proyecto y deployments | Último Production `dpl_6AQq1yamoogwx3KZcLPF6HHcLmub` READY; 0 Preview; `www` configurado con 308, alias `otec-victor.vercel.app` aún redirige a producción (307); variables Preview separadas y correo desactivado en ambos ambientes |
+| Pruebas locales de esta revisión | 23/23 aprobadas y TypeScript sin errores al ejecutar directamente los comandos definidos en `package.json` (el lanzador pnpm devolvió «unable to open database file» en la terminal). Build remoto previo exitoso; no se ejecutó nuevo build/deploy |
+| Documentación VPS y confirmaciones previas | Moodle REST, timer y SMTP ya verificados anteriormente; la consulta de Neon confirma sincronización de matrícula/progreso. No se realizó nueva prueba de alumno ni envío real de correo en esta revisión |
+
+La revisión fue de solo lectura respecto de infraestructura y datos: no envió correos, no creó compras, no ejecutó migraciones y no modificó Vercel, Neon ni Moodle.

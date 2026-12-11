@@ -132,7 +132,11 @@ Consultar los valores únicamente en una sesión SSH privada (`cat /root/vyrcap-
 
 En `/admin` → Integraciones → **Verificar conexión**, consultar los cursos accesibles y copiar sus enlaces. Para cada curso comercial, editar el campo **Enlace al curso en Moodle** usando el enlace con el identificador real (`https://aula.vyrcap.cl/course/view.php?id=ID_REAL`). Si el campo avanzado `metadata.moodle_course_id` se usa, debe coincidir con el enlace. El ID del sitio (1) no es un curso matriculable. Los enlaces generales al aula no activan matrículas por sí solos.
 
-Crear un curso de prueba con un PDF o PPT no sensible, habilitar su método de matrícula manual y seguimiento de finalización, y configurar SMTP en Moodle para que los nuevos alumnos reciban su contraseña inicial. Probar matrícula, acceso desde Mi cuenta, progreso, calificaciones, finalización y cancelación con una cuenta de prueba. Moodle conserva su autenticación propia; instalar Moodle no establece SSO. Mantener integración en estado de prueba hasta validar. El aula se abre en una pestaña independiente, sin reducir protecciones de iframe.
+Para crear el primer curso de prueba sin tocar los cursos comerciales, copiar `scripts/create-moodle-test-course.sh` y ejecutar `bash /root/create-moodle-test-course.sh --apply`. El script comprueba la instalación y pide escribir `CREAR`. Crea exclusivamente `VYRCAP-PRUEBA-REST`, con un PDF sintético de una página, matrícula manual (sin autoinscripción ni invitados) y finalización al abrir el material. Imprime el ID real y verifica REST utilizando el token técnico existente. El curso queda claramente identificado como prueba en Moodle, sin publicarse en el catálogo Next.js. Asociarlo después a un curso de prueba, nunca a un curso comercial distinto.
+
+**Prueba preparada el 10/12/2026:** Moodle creó el curso ID 3 y la actividad PDF ID 3; el token REST encontró un curso accesible. En VYRCAP se creó el borrador `vyrcap-prueba-rest`, asociado a dicho curso, y una matrícula activa con siete días de acceso para `moodle-prueba-vyrcap@example.invalid` (correo ficticio sin buzón). No se creó ninguna orden de pago ni se alteraron cursos comerciales. Ejecutar `systemctl start vyrcap-nextjs-moodle-sync.service` para adelantar la sincronización y comprobar en el panel que la matrícula está sincronizada. El script de solo lectura `scripts/verify-moodle-test-student.sh` verifica la cuenta, matrícula, rol, vencimiento y finalización en Moodle. Para probar el PDF con la cuenta ficticia, establecer una contraseña propia desde la administración de Moodle una vez creada la cuenta; no se recibirán correos en esa dirección. Abrir el PDF como alumno, ejecutar de nuevo la sincronización y comprobar el avance en Mi cuenta. La prueba no valida calificaciones (el PDF no es evaluable), SSO ni entrega de correos.
+
+Configurar SMTP en Moodle para que los nuevos alumnos reciban su contraseña inicial. Probar matrícula, acceso desde Mi cuenta, progreso, calificaciones, finalización y cancelación con una cuenta de prueba. Moodle conserva su autenticación propia; instalar Moodle no establece SSO. Mantener integración en estado de prueba hasta validar. El aula se abre en una pestaña independiente, sin reducir protecciones de iframe.
 
 ### 5. Activar sincronización periódica desde la VPS
 
@@ -150,6 +154,37 @@ journalctl -u vyrcap-nextjs-moodle-sync.service -n 30 --no-pager
 ```
 
 Este timer es independiente del cron interno de Moodle, que permanece activo cada minuto. La programación de notificaciones de Next.js y SMTP se valida por separado.
+
+**Verificación (10/12/2026):** el panel de Next.js devolvió «Conexión REST verificada» y la VPS confirmó la activación de `vyrcap-nextjs-moodle-sync.timer`. Queda por validar con una matrícula de prueba.
+
+### 6. Configurar el correo de Moodle con Resend
+
+En [Resend Domains](https://resend.com/domains), confirmar que `vyrcap.cl` está verificado. Crear en [API Keys](https://resend.com/api-keys) una clave distinta de la de Next.js, llamada `VYRCAP - Moodle SMTP`, con permiso **Sending access** restringido a `vyrcap.cl`. No copiarla a Git, Vercel ni al chat.
+
+Desde PowerShell, copiar `scripts/configure-moodle-resend.sh` a `/root/` de la VPS. Ejecutar en SSH:
+
+```bash
+bash /root/configure-moodle-resend.sh --check
+bash /root/configure-moodle-resend.sh --apply
+```
+
+El primer comando comprueba la instalación y la conectividad con certificado TLS válido. El segundo solicita escribir `CONFIGURAR` y pegar la clave con entrada oculta. Comprueba la autenticación SMTP sin emitir un mensaje y guarda los ajustes mediante la API de configuración de Moodle. Si ya existía otra configuración SMTP, se sustituye solo al confirmar. No modifica `config.php`, el servicio REST, sus tokens ni Nginx. Después de aplicar, el cron de Moodle podrá procesar sus notificaciones pendientes; la cuenta ficticia de integración no tiene buzón. No utilizarla como destinatario de la prueba.
+
+| Ajuste | Valor |
+|---|---|
+| Servidor SMTP | `smtp.resend.com:587` |
+| Seguridad | TLS (STARTTLS) |
+| Autenticación | `LOGIN` |
+| Usuario | `resend` |
+| Contraseña | Clave exclusiva de Moodle |
+| Dirección no-reply | `aula@vyrcap.cl` |
+| Dominios de correo permitidos | Vacío (enviar desde la dirección no-reply, no desde direcciones de alumnos) |
+
+Si el puerto 587 está bloqueado, probar `bash /root/configure-moodle-resend.sh --check 465` y, si funciona, `bash /root/configure-moodle-resend.sh --apply 465`. El puerto 465 utiliza TLS implícito (ajuste SSL en Moodle). No desactivar la verificación del certificado.
+
+Finalmente, iniciar sesión como administrador en [Probar configuración de correo saliente](https://aula.vyrcap.cl/admin/testoutgoingmailconf.php), enviar una prueba exclusivamente a un buzón propio y comprobar tanto la recepción como el registro en [Resend Emails](https://resend.com/emails). SMTP se considera validado solo después de esta prueba. Resend para Next.js utiliza una clave independiente y las variables de Vercel; habilitarlo no es necesario para SMTP de Moodle.
+
+**Verificación (10/12/2026):** el usuario confirmó la recepción del correo de prueba de Moodle y su registro en Resend Emails. SMTP está operativo. Todavía falta validar un alta automática destinada a un buzón real autorizado y la entrega de las instrucciones de acceso al aula.
 
 ## Referencias técnicas
 

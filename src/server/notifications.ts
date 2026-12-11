@@ -1,7 +1,7 @@
 import 'server-only';
 import { query,transaction } from './db';
 import type { PoolClient } from 'pg';
-import { randomBytes } from 'node:crypto';
+import { randomBytes,randomUUID } from 'node:crypto';
 import { tokenHash,hashPassword } from './password';
 import { ApiError } from './http';
 
@@ -46,6 +46,31 @@ export async function consumeAccountToken(token:string,purpose:'verify_email'|'r
 export function interpolate(template:string,variables:Variables){
   return template.replace(/\{\{([a-z_]+)\}\}/g,(_,key)=>variables[key]??'');
 }
+export function emailStatus(){
+  const sender=process.env.EMAIL_FROM?.trim()||null;
+  return {configured:!!(process.env.RESEND_API_KEY&&sender),enabled:process.env.EMAIL_NOTIFICATIONS_ENABLED==='true',sender};
+}
+async function sendResendEmail(recipient:string,subject:string,message:string,idempotencyKey:string){
+  const {configured,sender}=emailStatus();
+  if(!configured)throw new ApiError(503,'Falta configurar Resend y el remitente.');
+  const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':idempotencyKey},body:JSON.stringify({
+    from:sender,to:[recipient],subject,text:message
+  }),signal:AbortSignal.timeout(10000)});
+  if(!r.ok)throw new Error('Proveedor de correo respondió '+r.status);
+  const result=await r.json();
+  if(typeof result.id!=='string'||!result.id)throw new Error('El proveedor no devolvió un identificador de envío.');
+  return result.id as string;
+}
+// Solo invocado por una ruta administrativa autenticada y limitada. No libera la cola.
+export async function sendTestEmail(adminEmail:string){
+  if(!emailStatus().configured)throw new ApiError(503,'Falta configurar Resend y el remitente.');
+  try{
+    const messageId=await sendResendEmail(adminEmail,'VYRCAP — Correo de prueba de integración',
+      'Este mensaje confirma la conexión de correo de VYRCAP con Resend. Es una prueba técnica enviada desde Next.js; no corresponde a una compra ni a una matrícula.\n\n'+publicSite(),
+      'email-test:'+randomUUID());
+    return {ok:true,recipient:adminEmail,messageId};
+  }catch{throw new ApiError(502,'No fue posible enviar la prueba via Resend. Revisa la clave, el dominio y los registros del proveedor.');}
+}
 export async function sendNotifications(){
   if(process.env.EMAIL_NOTIFICATIONS_ENABLED!=='true'||!process.env.RESEND_API_KEY||!process.env.EMAIL_FROM)return {enabled:false,processed:0};
   await query("update notification_outbox set status='cancelled',variables='{}' where status in ('pending','failed') and (template_key='reset_password' and created_at<now()-interval '30 minutes' or template_key='verify_email' and created_at<now()-interval '24 hours')");
@@ -57,12 +82,8 @@ export async function sendNotifications(){
     select c.id,c.template_key,c.recipient,c.variables,t.subject,t.body from claimed c join notification_templates t on t.key=c.template_key`);
   const results=await Promise.all(items.map(async item=>{
     try{
-      const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':item.id},body:JSON.stringify({
-        from:process.env.EMAIL_FROM,to:[item.recipient],subject:interpolate(item.subject,item.variables),text:interpolate(item.body,item.variables)
-      }),signal:AbortSignal.timeout(10000)});
-      if(!r.ok)throw new Error('Proveedor de correo respondió '+r.status);
-      const result=await r.json();
-      await query("update notification_outbox set status='sent',sent_at=now(),provider_message_id=$2,variables='{}',last_error=null where id=$1",[item.id,result.id??null]);
+      const messageId=await sendResendEmail(item.recipient,interpolate(item.subject,item.variables),interpolate(item.body,item.variables),item.id);
+      await query("update notification_outbox set status='sent',sent_at=now(),provider_message_id=$2,variables='{}',last_error=null where id=$1",[item.id,messageId]);
       return true;
     }catch(e){
       await query("update notification_outbox set status='failed',last_error=$2,available_at=now()+interval '10 minutes' where id=$1",[item.id,(e as Error).message.slice(0,200)]);

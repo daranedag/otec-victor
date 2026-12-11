@@ -11,7 +11,7 @@ import { moodleConnectionStatus,retryMoodle, syncMoodle,syncProgress } from '@/s
 import { publicLegal,publishLegal } from '@/server/legal';
 import { quote,ownGroupSeats,redeemSeat } from '@/server/commerce';
 import { quoteInput,purchaseInput } from '@/lib/commerce';
-import { requestAccountToken,consumeAccountToken,scheduleNotifications,sendNotifications } from '@/server/notifications';
+import { requestAccountToken,consumeAccountToken,scheduleNotifications,sendNotifications,emailStatus,sendTestEmail } from '@/server/notifications';
 import { getCertificate,ownCertificates,issueCertificate,revokeCertificate,completeEnrollment } from '@/server/certificates';
 import { query } from '@/server/db';
 import { timingSafeEqual } from 'node:crypto';
@@ -138,9 +138,14 @@ async function dispatch(request:NextRequest,ctx:Context){
       return json(await updateProfile(user.id,profileSchema.parse(await body(request))));
     }
     if(path[0]==='admin'){
-      await requireUser(request,true);
+      const admin=await requireUser(request,true);
       if(method==='GET' && endpoint==='admin/dashboard') return json(await dashboard());
       if(method==='GET' && endpoint==='admin/moodle-status') return json(await moodleConnectionStatus());
+      if(method==='GET' && endpoint==='admin/email-status') return json(emailStatus());
+      if(method==='POST' && endpoint==='admin/test-email'){
+        await rateLimit('admin-test-email:'+admin.id,1,300);
+        return json(await sendTestEmail(admin.email));
+      }
       if(method==='GET' && path.length===2){
         const page=z.coerce.number().int().min(0).max(10000).parse(request.nextUrl.searchParams.get('page')??0);
         return json(await listResource(path[1],page*50));

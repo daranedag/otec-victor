@@ -90,6 +90,27 @@ function MoodleStatusPanel(){
     </div>}
   </section>;
 }
+function EmailStatusPanel({email}:{email:string}){
+  const [status,setStatus]=useState<{configured:boolean;enabled:boolean;sender:string|null}|null>(null);
+  const [result,setResult]=useState<{recipient:string;messageId:string}|null>(null);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  useEffect(()=>{let active=true;api<{configured:boolean;enabled:boolean;sender:string|null}>('/api/admin/email-status').then(value=>{if(active)setStatus(value);}).catch(e=>{if(active)setError((e as Error).message);});return()=>{active=false;};},[]);
+  async function testEmail(){
+    if(!confirm(`¿Enviar un único correo de prueba a ${email}? No se procesará la cola de notificaciones.`))return;
+    setBusy(true);setError('');setResult(null);
+    try{setResult(await api<{recipient:string;messageId:string}>('/api/admin/test-email',{method:'POST'}));}
+    catch(e){setError((e as Error).message);}
+    finally{setBusy(false);}
+  }
+  return <section className="admin-moodle-status" aria-label="Correo transaccional Resend">
+    <div className="admin-toolbar"><h3>Correo transaccional Resend</h3><button className="ghost-button" disabled={busy||!status?.configured} onClick={()=>void testEmail()}>{busy?'Enviando...':'Enviar correo de prueba'}</button></div>
+    <p>La prueba se envía únicamente a tu correo administrativo ({email}), sin activar los envíos generales ni procesar la cola. La clave no se muestra.</p>
+    {status&&<dl className="admin-moodle-details"><div><dt>Conexión configurada</dt><dd>{status.configured?'Sí':'Pendiente'}</dd></div><div><dt>Envíos generales</dt><dd>{status.enabled?'Habilitados':'Desactivados'}</dd></div><div><dt>Remitente</dt><dd>{status.sender??'Sin configurar'}</dd></div></dl>}
+    {error&&<p className="form-status" role="alert">{error}</p>}
+    {result&&<p role="status"><strong>Correo aceptado por Resend.</strong> Destinatario: {result.recipient}. ID de envío: {result.messageId}. Verifica su recepción.</p>}
+  </section>;
+}
 function fieldValue(field:Field,row:Row){
   const value=row[field.name]??field.default??'';
   if(field.kind==='json')return JSON.stringify(value||{},null,2);
@@ -150,7 +171,7 @@ export default function AdminPanel({email}:{email:string}){
       {message&&<p className="form-status" role="status">{message}</p>}
       {busy&&<p role="status">Cargando...</p>}
       {section==='overview'&&<div className="admin-metrics">{Object.entries(dashboardFields).map(([k,info])=><article key={k}><HelpLabel info={info}/><strong>{formatAdminValue('overview',k,metrics[k])}</strong></article>)}</div>}
-      {section==='integration_settings'&&<MoodleStatusPanel/>}
+      {section==='integration_settings'&&<><MoodleStatusPanel/><EmailStatusPanel email={email}/></>}
       {section==='payment_orders'&&<form className="admin-inline" onSubmit={e=>{e.preventDefault();void action('reconcile-payment',{paymentId:String(new FormData(e.currentTarget).get('paymentId'))});}}><div className="admin-field"><HelpLabel info={{label:'Código del pago en Mercado Pago',description:'Ingresa el número de pago de Mercado Pago para consultar su estado y conciliarlo con la orden del sitio.'}} htmlFor="admin-payment-id"/><input id="admin-payment-id" name="paymentId" pattern="[0-9]+" required /></div><button className="primary-button compact" disabled={busy}>Consultar proveedor</button></form>}
       {resource && <><div className="admin-table-scroll"><table className="admin-table"><thead><tr>{resource.columns.map(c=><th scope="col" key={c}><HelpLabel info={fieldInfo(resource.name,c)}/></th>)}<th scope="col"><HelpLabel info={fieldInfo(resource.name,'actions')}/></th></tr></thead><tbody>
       {rows.map(row=><tr key={String(row[resource.key??'id'])}>{resource.columns.map(c=><td key={c}>{formatAdminValue(resource.name,c,row[c],row)}</td>)}<td>
