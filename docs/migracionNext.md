@@ -8,9 +8,9 @@ La migración de la aplicación está implementada y el sitio está desplegado e
 
 | Bloque | Estado real | Falta para cerrarlo |
 |---|---|---|
-| Next.js, BFF y Neon | Implementados; producción desplegada; cinco migraciones en ambas ramas | Sincronizar cambios locales con GitHub |
-| Dominio de producción | `vyrcap.cl` verificado en Vercel; `www.vyrcap.cl` verificado y configurado con redirección 308 al dominio principal | Comprobación HTTP/HTTPS desde navegador |
-| Preview | Rama Neon `development` y variables de Vercel Preview provisionadas | Primer deploy Preview, asociar URL, validar aislamiento y crear administrador |
+| Next.js, BFF y Neon | Implementados; producción desplegada; cinco migraciones en ambas ramas; cambios anteriores sincronizados con GitHub | Mantener migraciones y CI en futuros cambios |
+| Dominio de producción | `vyrcap.cl` operativo; `www.vyrcap.cl` redirige mediante HTTPS y 308 al dominio principal; `/health` responde con BD conectada | Monitoreo y mantenimiento |
+| Preview | Rama Git `preview` publicada; deployment READY; `otec-victor.vercel.app` asociado a `preview`; API y aislamiento de Neon `development` verificados | Crear administrador de pruebas, validar siguientes pushes e integraciones independientes |
 | Moodle | REST conectado, timer periódico, matrícula interna sincronizada; SMTP validado por el usuario | Acceso real del alumno, PDF, avance/finalización/calificaciones, vencimiento y baja |
 | Resend (Next.js) | Adaptador y prueba administrativa implementados y desplegados; clave y remitente configurados | Recibir prueba real en buzón autorizado y validar cola antes de activar |
 | Portal y administración | Funcionalidades implementadas en frontend, BFF y base de datos | Pruebas funcionales completas y revisión de usabilidad |
@@ -29,11 +29,13 @@ La migración de la aplicación está implementada y el sitio está desplegado e
 - [x] Crear ramas `production` y `development` y aplicar las cinco migraciones (001–005) en ambas; comprobado mediante consulta de solo lectura.
 - [x] Conectar GitHub (`daranedag/otec-victor`) y Vercel; desplegar con base de producción.
 - [x] Vincular `vyrcap.cl` como dominio de producción.
-- [x] Configurar y verificar en Vercel `www.vyrcap.cl` con redirección permanente (308) a `vyrcap.cl`.
+- [x] Configurar y verificar en Vercel `www.vyrcap.cl` con redirección permanente (308) a `vyrcap.cl`. Comprobación desde navegador: `/health` redirige a `https://vyrcap.cl/health`, con BD conectada.
 - [x] Crear la primera cuenta administrativa y confirmar acceso a `/admin` (verificación anterior).
 - [x] Incorporar nombres amigables, formatos y ayudas informativas a los campos del panel administrativo.
 - [x] Provisionar variables exclusivas del entorno Preview: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `PUBLIC_SITE_URL`, `CRON_SECRET`, modo sandbox de MP, modo demo y carga de seed desactivados, envíos generales desactivados. Su existencia y ámbito fueron verificados; no se leyeron los secretos.
 - [x] Implementar CI en GitHub Actions para instalación con pnpm, TypeScript, pruebas y build en main/PR.
+- [x] Sincronizar el trabajo anterior con GitHub: ramas `main` y `preview` en el commit `f1fa662` («Avances en integraciones y ambientes»).
+- [x] Desplegar Preview en Vercel desde Git, asociar `otec-victor.vercel.app` a la rama `preview` y comprobar salud de la API y datos propios de `development`.
 - [x] Verificar las 23 pruebas automatizadas de la versión local (23/23 aprobadas) y TypeScript sin errores. Existe build remoto de producción exitoso.
 
 ### 2.2. Funcionalidades ya implementadas en el código
@@ -61,11 +63,13 @@ Estas funcionalidades **no requieren rehacerse**, pero sí validarse con datos y
 - [x] Crear la rama Neon `development` con esquema equivalente y datos técnicos de ejemplo (incluidos los seis documentos de prueba publicados).
 - [x] Crear las variables de Vercel Preview separadas de Production. `PUBLIC_SITE_URL=https://otec-victor.vercel.app`, `MERCADO_PAGO_SANDBOX=true`, `EMAIL_NOTIFICATIONS_ENABLED=false`, `DEMO_MODE=false`, `ALLOW_DEMO_SEED=false`.
 - [x] Configurar `www.vyrcap.cl` en Vercel para redirigir a producción (308).
-- [ ] Sincronizar los cambios locales pendientes con `main` de GitHub antes del siguiente despliegue desde Git. El último commit local y de la referencia `origin/main` es `f950bd8` («Integracion con Moodle»); la prueba Resend, documentación, scripts de VPS y pruebas adicionales aún presentan cambios sin commit. El despliegue directo en Vercel ya está listo, pero la integración de GitHub había devuelto HTTP 403 al intentar escribir.
-- [ ] Comprobar que `www.vyrcap.cl` responde con HTTPS y redirige correctamente desde un navegador.
-- [ ] Crear/publicar el primer deployment Preview. Vercel no registra ningún despliegue Preview al momento de la revisión.
-- [ ] Asociar `https://otec-victor.vercel.app` exclusivamente al Preview (rama Git que se defina). Actualmente está verificado, pero todavía configurado para redirigir a `vyrcap.cl` con HTTP 307; no tiene rama Git asignada.
-- [ ] Confirmar que el Preview desplegado utiliza efectivamente `development` y no `production`, verificar salud de la API y crear administrador en development. No reutilizar tokens de Moodle/Resend/MP de producción.
+- [x] Sincronizar los cambios previos con GitHub. `main`, `origin/main`, `preview` y `origin/preview` apuntan a `f1fa662`; la prueba Resend, scripts de VPS y pruebas quedaron incorporados. Vercel desplegó `main` desde Git (READY).
+- [x] Comprobar que `www.vyrcap.cl` responde con HTTPS y redirige correctamente desde un navegador; `/health` devolvió BD conectada en `vyrcap.cl`.
+- [x] Crear/publicar el primer deployment Preview de `preview`: `dpl_8BJrH3WWg17zUpMNaBjK439JEhRp`, READY, commit `f1fa662`.
+- [x] Asociar `https://otec-victor.vercel.app` al entorno Preview de la rama Git `preview` (sin redirección a producción); Vercel confirma `gitBranch=preview`, dominio verificado.
+- [x] Confirmar que Preview utiliza `development` y no `production`: `/health` devuelve `database: connected`; `/api/legal` devuelve los seis documentos técnicos `dev-test-1`, ausentes en producción.
+- [ ] Crear un administrador en `development` y validar login y panel en Preview. No reutilizar tokens de Moodle/Resend/MP de producción.
+- [ ] Confirmar que un futuro push a `preview` actualiza automáticamente su deployment y dominio, sin modificar producción. El primer deploy se inició manualmente desde la rama Git.
 - [ ] Mantener protección del Preview y definir acceso seguro de los webhooks de prueba; validar que las llamadas de Mercado Pago no queden bloqueadas por dicha protección.
 - [ ] Actualizar README, requisitos del cliente y documentación de integraciones con el estado actual. El `package.json` ya declara pnpm 12.26.0; el README aún indica 11.1.2. Corregir esa referencia sin cambiar el gestor.
 - [ ] Definir y probar respaldo/restauración de Neon y Moodle (BD y archivos), monitoreo de errores, salud HTTPS y renovación del token de Moodle antes del 10/12/2027.
@@ -100,7 +104,7 @@ Estas funcionalidades **no requieren rehacerse**, pero sí validarse con datos y
 - [x] Validar correo SMTP de Moodle (configuración independiente del adaptador Next.js).
 - [x] Cancelar la notificación ficticia a `@example.invalid`. Consulta actual de Production: un registro cancelado, ninguno pendiente, en proceso, fallido o enviado; no se procesó la cola.
 - [x] Implementar prueba administrativa en Integraciones, restringida al correo del administrador autenticado, con confirmación, un envío por cinco minutos y reutilización del transporte Resend real, sin activar la cola.
-- [x] Desplegar la prueba administrativa en Vercel Production (`dpl_6AQq1yamoogwx3KZcLPF6HHcLmub`, READY, confirmado nuevamente).
+- [x] Desplegar la prueba administrativa en Vercel Production (despliegue directo inicial `dpl_6AQq1yamoogwx3KZcLPF6HHcLmub`; nuevo deployment de Git main `dpl_GsikgTGEpHYzRPNQ81v5uvqDSDoh`, READY, commit `f1fa662`).
 - [ ] Ejecutar **Admin → Integraciones → Correo transaccional Resend → Enviar correo de prueba**, obtener el ID de mensaje y confirmar recepción en el buzón autorizado y Resend Emails. No consta envío real desde Next.js; la prueba automatizada simula el transporte.
 - [ ] Preparar credenciales/remitente de prueba independientes para Preview si se necesitan y restringir destinatarios de prueba a buzones autorizados.
 - [ ] Revisar y aprobar las doce plantillas: bienvenida, confirmación, recuperación, compra/pago, matrícula, acceso Moodle, inicio de clases, actividades, finalización, certificado, vencimiento y soporte. Neon confirma 12 plantillas en ambas ramas.
@@ -181,7 +185,7 @@ Consulta de Production: **dos cursos de ejemplo publicados y un borrador técnic
 
 | Prioridad | Próxima acción | Dependencia |
 |---|---|---|
-| P0 · inmediata | Sincronizar cambios locales con GitHub y publicar Preview dedicado; validar DB aislada y `otec-victor.vercel.app` | Permisos Git y rama Preview |
+| P0 · inmediata | Crear administrador de pruebas y validar login en Preview (ya desplegado y aislado) | Correo autorizado para admin de pruebas |
 | P0 · inmediata | Ejecutar prueba administrativa Resend Next.js, verificar recepción y aprobar plantillas | Sesión admin y buzón autorizado |
 | P0 · inmediata | Validar acceso, PDF y progreso de la matrícula Moodle existente | Acceso a Moodle como alumno de prueba |
 | P0 · cliente | Recibir y aprobar documentos legales, reglas comerciales y acceso Mercado Pago | VYRCAP |
@@ -189,7 +193,7 @@ Consulta de Production: **dos cursos de ejemplo publicados y un borrador técnic
 | P1 | Finalizar catálogo real, vincular cursos Moodle definitivos, validar certificados y políticas | Contenido/reglas del cliente |
 | P2 · lanzamiento | Prueba integral, habilitación controlada del correo/pagos, respaldo y monitoreo | Aceptación funcional y autorización del cliente |
 
-No es necesario recrear la cuenta administrativa, la conexión REST, el curso de prueba, las ramas Neon, las cinco migraciones ni las variables Preview que ya existen.
+No es necesario recrear la cuenta administrativa de producción, la conexión REST, el curso de prueba, las ramas Neon/Git, las cinco migraciones, las variables ni el dominio Preview. Solo queda crear el administrador del ambiente de pruebas y validar los flujos allí.
 
 ## 6. Información para solicitar al cliente
 
@@ -204,10 +208,10 @@ No es necesario recrear la cuenta administrativa, la conexión REST, el curso de
 
 | Fuente revisada | Resultado |
 |---|---|
-| Repositorio local, commit `f950bd8` y cambios de trabajo | Implementación funcional en `src/app`, `src/components`, `src/server`, `src/lib`; cinco SQL en `migrations/`; scripts Moodle/Resend, pruebas y documentación pendientes de sincronizar |
+| Repositorio local y referencias remotas, commit `f1fa662` | `main` y `preview` publicados en GitHub; código, scripts Moodle/Resend y pruebas sincronizados; cinco SQL en `migrations/`. Esta actualización documental queda local hasta un futuro commit |
 | Neon, consulta de solo lectura | Production y Development con 5 migraciones, 12 plantillas cada una; Production: 2 cursos publicados, 1 borrador, 0 legales publicados, 0 órdenes, 0 certificados, 1 notificación cancelada y matrícula Moodle de prueba sincronizada; Development: 2 cursos publicados, 6 legales técnicos, 0 órdenes y cola vacía |
-| Vercel, consulta de proyecto y deployments | Último Production `dpl_6AQq1yamoogwx3KZcLPF6HHcLmub` READY; 0 Preview; `www` configurado con 308, alias `otec-victor.vercel.app` aún redirige a producción (307); variables Preview separadas y correo desactivado en ambos ambientes |
-| Pruebas locales de esta revisión | 23/23 aprobadas y TypeScript sin errores al ejecutar directamente los comandos definidos en `package.json` (el lanzador pnpm devolvió «unable to open database file» en la terminal). Build remoto previo exitoso; no se ejecutó nuevo build/deploy |
+| Vercel, consulta de project, dominios y deployments; comprobaciones HTTP en navegador | Production `dpl_GsikgTGEpHYzRPNQ81v5uvqDSDoh` READY (main); Preview `dpl_8BJrH3WWg17zUpMNaBjK439JEhRp` READY (preview); ambos commit `f1fa662`. `www` redirige a producción (308); `otec-victor.vercel.app` asociado a `preview` y devuelve datos técnicos de development. `/health` conectado en ambos; correo general desactivado en ambos ambientes según revisión de variables |
+| Pruebas locales de la revisión anterior y nuevos despliegues | 23/23 aprobadas y TypeScript sin errores al ejecutar directamente los comandos definidos en `package.json` (el lanzador pnpm devolvió «unable to open database file» en la terminal). Builds remotos Production y Preview exitosos; no se modificó código en esta actualización |
 | Documentación VPS y confirmaciones previas | Moodle REST, timer y SMTP ya verificados anteriormente; la consulta de Neon confirma sincronización de matrícula/progreso. No se realizó nueva prueba de alumno ni envío real de correo en esta revisión |
 
-La revisión fue de solo lectura respecto de infraestructura y datos: no envió correos, no creó compras, no ejecutó migraciones y no modificó Vercel, Neon ni Moodle.
+En esta actualización se inició el primer despliegue Preview y se asoció su dominio a la rama `preview`. No se modificó producción, Neon, Moodle ni sus secretos; no se enviaron correos, no se crearon compras y no se ejecutaron migraciones.
